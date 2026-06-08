@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diseñador de Tareas Moodle</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- html2pdf CDN para exportar la planificación en PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    .step-content { display: none; }
+    .step-content.active { 
+      display: block; 
+      animation: fadeIn 0.4s ease-in-out; 
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Evitar cortes extraños en el PDF */
+    .break-inside-avoid {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    
+    .pdf-export-mode * {
+      font-family: Arial, Helvetica, sans-serif !important;
+      letter-spacing: 0.1px !important;
+      word-spacing: 0.5px !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 font-sans p-4 md:p-8">
+
+  <div class="max-w-5xl mx-auto space-y-6">
+    
+    <!-- Cabecera Principal con la nueva imagen de fondo cargada desde URL web y overlay integrado basado en naranja -->
+    <header class="relative text-white rounded-2xl p-8 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden bg-cover bg-center" style="background-image: url('https://i.ibb.co/TDHwRXxD/Captura-de-pantalla-2026-06-08-a-la-s-5-45-31-p-m.png');">
+      <!-- Overlay degradado para asegurar la lectura del texto sobre la imagen en tonos naranja oscuro -->
+      <div class="absolute inset-0 bg-gradient-to-r from-orange-950/95 via-orange-850/90 to-amber-600/45 mix-blend-multiply"></div>
+      
+      <div class="relative z-10 space-y-2">
+        <h1 class="text-3xl font-extrabold flex items-center gap-3">
+          <i data-lucide="book-open" class="text-orange-300 w-8 h-8"></i> 
+          Diseñador de Tareas Moodle
+        </h1>
+        <p class="text-orange-100 text-lg max-w-2xl drop-shadow-sm">
+          Diseña pedagógicamente tus actividades. Responde a estas preguntas y generaremos las instrucciones para tus estudiantes y la configuración técnica exacta para Moodle.
+        </p>
+      </div>
+    </header>
+
+    <!-- Contenedor Principal con Grid Sidebar + Formulario -->
+    <div class="bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
+      
+      <!-- Sidebar / Progreso de Pasos (1 al 6) con Bordes de Estado Dinámicos en Naranja -->
+      <div class="w-full md:w-64 bg-slate-50 border-r border-slate-200 p-6">
+        <nav class="space-y-2.5" id="sidebar-nav">
+          <button class="sidebar-step w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all font-medium border border-transparent" data-step="1">
+            <div class="icon-container shrink-0"><i data-lucide="user" class="w-4 h-4"></i></div>
+            <span>Identificación</span>
+          </button>
+          <button class="sidebar-step w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all font-medium border border-slate-200 text-slate-400 cursor-not-allowed" data-step="2" disabled>
+            <div class="icon-container shrink-0"><i data-lucide="target" class="w-4 h-4"></i></div>
+            <span>Actividad</span>
+          </button>
+          <button class="sidebar-step w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all font-medium border border-slate-200 text-slate-400 cursor-not-allowed" data-step="3" disabled>
+            <div class="icon-container shrink-0"><i data-lucide="file-text" class="w-4 h-4"></i></div>
+            <span>Formato</span>
+          </button>
+          <button class="sidebar-step w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all font-medium border border-slate-200 text-slate-400 cursor-not-allowed" data-step="4" disabled>
+            <div class="icon-container shrink-0"><i data-lucide="award" class="w-4 h-4"></i></div>
+            <span>Evaluación</span>
+          </button>
+          <button class="sidebar-step w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all font-medium border border-slate-200 text-slate-400 cursor-not-allowed" data-step="5" disabled>
+            <div class="icon-container shrink-0"><i data-lucide="settings" class="w-4 h-4"></i></div>
+            <span>Ajustes</span>
+          </button>
+          <button class="sidebar-step w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all font-medium border border-slate-200 text-slate-400 cursor-not-allowed" data-step="6" disabled>
+            <div class="icon-container shrink-0"><i data-lucide="layout-template" class="w-4 h-4"></i></div>
+            <span>Resultado</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Área de Cuestionario -->
+      <div class="flex-1 p-6 md:p-10 flex flex-col justify-between">
+        <div class="min-h-[400px]">
+
+          <!-- PASO 1: Identificación Curricular -->
+          <div id="step-1" class="step-content active">
+            <div class="border-b pb-4 mb-6">
+              <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="user" class="text-orange-700"></i> Identificación
+              </h2>
+              <p class="text-slate-600 mt-1">Ingresa tus datos y selecciona la asignatura en la cual propones publicar recursos.</p>
+            </div>
+            <div class="space-y-6">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Tu Nombre</label>
+                <input type="text" id="input-name" placeholder="Ej: Juan Pérez" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 focus:border-orange-600 outline-none">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Asignatura</label>
+                <select id="select-course" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white outline-none">
+                  <option value="" disabled selected>Selecciona una asignatura...</option>
+                  <option value="TIC para la Vida Académica">TIC para la Vida Académica</option>
+                  <option value="Comunicación Oral y Escrita en Español">Comunicación Oral y Escrita en Español</option>
+                  <option value="Sistema Escolar y Organización de las Instituciones Escolares">Sistema Escolar y Organización de las Instituciones Escolares</option>
+                  <option value="Procesos Administrativos y Registros Escolares">Procesos Administrativos y Registros Escolares</option>
+                  <option value="Prevención de Riesgos y Primeros Auxilios en Contextos Escolares">Prevención de Riesgos y Primeros Auxilios en Contextos Escolares</option>
+                  <option value="Identidad, Ética y Rol del Asistente de la Educación">Identidad, Ética y Rol del Asistente de la Educación</option>
+                </select>
+              </div>
+              
+              <!-- Contenedor Dinámico: Competencias -->
+              <div id="container-competencias" class="hidden animate-fadeIn bg-orange-50/60 border border-orange-100 rounded-xl p-5">
+                <div id="competencias-list" class="space-y-0">
+                  <!-- Se poblará dinámicamente -->
+                </div>
+              </div>
+              
+              <!-- Selector Dinámico de Aprendizaje Esperado -->
+              <div id="container-learning-outcome" class="hidden animate-fadeIn">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Aprendizaje Esperado</label>
+                <select id="select-learning-outcome" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white text-sm outline-none">
+                  <!-- Se poblará vía JavaScript -->
+                </select>
+              </div>
+
+              <!-- Checkboxes Dinámicos de Saberes -->
+              <div id="container-saberes" class="hidden space-y-3 p-4 bg-slate-50 border border-slate-200 rounded-xl animate-fadeIn">
+                <label class="block text-sm font-semibold text-slate-800 border-b border-slate-200 pb-2">
+                  Saberes a movilizar (Selecciona uno o más)
+                </label>
+                
+                <label class="flex items-start gap-3 cursor-pointer group">
+                  <input type="checkbox" id="check-saber-conceptual" class="mt-1 w-4 h-4 text-orange-600 rounded border-slate-300 focus:ring-orange-600">
+                  <div>
+                    <span class="font-medium text-sm text-slate-800 group-hover:text-orange-700 transition-colors">Saberes Conceptuales</span>
+                    <p id="text-saber-conceptual" class="text-xs text-slate-500 mt-0.5 leading-relaxed"></p>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-3 cursor-pointer group">
+                  <input type="checkbox" id="check-saber-procedimental" class="mt-1 w-4 h-4 text-orange-600 rounded border-slate-300 focus:ring-orange-600">
+                  <div>
+                    <span class="font-medium text-sm text-slate-800 group-hover:text-orange-700 transition-colors">Saberes Procedimentales</span>
+                    <p id="text-saber-procedimental" class="text-xs text-slate-500 mt-0.5 leading-relaxed"></p>
+                  </div>
+                </label>
+
+                <label id="label-saber-actitudinal" class="flex items-start gap-3 cursor-pointer group">
+                  <input type="checkbox" id="check-saber-actitudinal" class="mt-1 w-4 h-4 text-orange-600 rounded border-slate-300 focus:ring-orange-600">
+                  <div>
+                    <span class="font-medium text-sm text-slate-800 group-hover:text-orange-700 transition-colors">Saberes Actitudinales</span>
+                    <p id="text-saber-actitudinal" class="text-xs text-slate-500 mt-0.5 leading-relaxed"></p>
+                  </div>
+                </label>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Semana en la cual se propone actividad</label>
+                <select id="select-week" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white outline-none">
+                  <option value="" disabled selected>Selecciona una semana...</option>
+                  <!-- Poblado dinámicamente con las 16 semanas -->
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- PASO 2: Actividad (Instrumento y Actividades Dinámicas) -->
+          <div id="step-2" class="step-content">
+            <div class="border-b pb-4 mb-6">
+              <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="target" class="text-orange-700"></i> Actividad
+              </h2>
+              <p class="text-slate-600 mt-1">Configura los recursos y el instrumento didáctico para evaluar la comprensión del estudiante.</p>
+            </div>
+
+            <div class="space-y-5">
+              
+              <!-- Triple Opción: Tipo de Instrumento (Orange Palette) -->
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Tipo de Instrumento</label>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <button type="button" id="btn-instrument-tarea" class="p-4 border rounded-xl text-left transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600">
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="text-orange-600"><i data-lucide="file-text" class="w-5 h-5"></i></span>
+                      <span class="font-semibold text-slate-800">Tarea</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Entrega de archivos o lecciones</p>
+                  </button>
+                  <button type="button" id="btn-instrument-foro" class="p-4 border rounded-xl text-left transition-all border-slate-200 hover:border-orange-300 hover:bg-slate-50">
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="text-slate-500"><i data-lucide="message-square-plus" class="w-5 h-5"></i></span>
+                      <span class="font-semibold text-slate-800">Foro</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Debates, wikis o glosarios</p>
+                  </button>
+                  <button type="button" id="btn-instrument-cuestionario" class="p-4 border rounded-xl text-left transition-all border-slate-200 hover:border-orange-300 hover:bg-slate-50">
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="text-slate-500"><i data-lucide="help-circle" class="w-5 h-5"></i></span>
+                      <span class="font-semibold text-slate-800">Cuestionario</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Evaluaciones objetivas</p>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Desglose Dinámico de Tareas/Actividades -->
+              <div class="animate-fadeIn">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Selecciona la Tarea - Actividad</label>
+                <select id="select-activity" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white outline-none text-sm">
+                  <!-- Se poblará dinámicamente -->
+                </select>
+              </div>
+
+              <!-- Ficha Descriptiva del Recurso Seleccionado -->
+              <div id="tech-card-container" class="bg-orange-50 border border-orange-100 rounded-xl p-4 space-y-2 animate-fadeIn">
+                <div class="flex items-center gap-2 text-orange-800 font-semibold text-sm border-b border-orange-100 pb-1.5">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                  <span>Ficha Técnica de la Actividad</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-700">
+                  <div>
+                    <strong class="text-orange-950 block">Recurso de Moodle a emplear:</strong>
+                    <span id="tech-card-recurso" class="inline-block mt-0.5 bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full font-medium">
+                      <!-- Dinámico -->
+                    </span>
+                  </div>
+                  <div>
+                    <strong class="text-orange-950 block">Descripción didáctica:</strong>
+                    <p id="tech-card-desc" class="mt-0.5 text-slate-600 leading-relaxed"><!-- Dinámico --></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NUEVO CAMPO: Descripción de la Actividad -->
+              <div id="activity-description-container" class="animate-fadeIn mt-2">
+                <label id="label-activity-desc" class="block text-sm font-semibold text-slate-800 mb-1">Descripción TAREA:</label>
+                <textarea id="textarea-activity-desc" placeholder="Describa la tarea que el o la estudiante debe realizar." class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white outline-none min-h-[100px] resize-y text-sm"></textarea>
+              </div>
+
+              <!-- Bloque Resumen de Alineación Curricular -->
+              <div id="summary-alignment-box" class="bg-orange-50/50 border border-orange-100 rounded-xl p-4 space-y-3 mt-2 hidden">
+                <h3 class="text-sm font-semibold text-orange-900 border-b border-orange-200 pb-1 mb-2">Alineación Pedagógica Seleccionada</h3>
+                <div id="summary-comp-box" class="text-xs text-slate-700 space-y-2 border-b border-orange-100 pb-2">
+                  <!-- Se poblará dinámicamente con competencia y nivel de dominio -->
+                </div>
+                <p class="text-sm text-slate-700"><strong class="text-slate-800">Aprendizaje Esperado:</strong> <span id="summary-outcome-text" class="italic"></span></p>
+                <div id="summary-saberes-list-box" class="text-sm text-slate-700 hidden">
+                  <strong class="text-slate-800">Saberes a movilizar:</strong>
+                  <ul id="summary-saberes-list" class="list-disc pl-5 mt-1 space-y-1 text-xs text-slate-600"></ul>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1 mt-4">Nivel Cognitivo (Taxonomía de Bloom/Marzano)</label>
+                <select id="select-bloom" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white outline-none">
+                  <option value="Recuperación">Recuperación (Reconocer, recordar, ejecutar)</option>
+                  <option value="Comprensión" selected>Comprensión (Integrar, simbolizar)</option>
+                  <option value="Análisis">Análisis (Clasificar, relacionar, generalizar, especificar)</option>
+                  <option value="Utilización del conocimiento">Utilización del conocimiento (Resolver problemas, investigar, tomar decisiones)</option>
+                  <option value="Sistema metacognitivo">Sistema Metacognitivo (Especificar metas, monitorear procesos)</option>
+                  <option value="Sistema interno">Sistema Interno (Evaluar importancia, eficacia, emociones)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- PASO 3: Formato de Entrega (Dinámico condicional) -->
+          <div id="step-3" class="step-content">
+            <div class="border-b pb-4 mb-6">
+              <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="file-text" class="text-orange-700"></i> Formato de Entrega
+              </h2>
+              <p class="text-slate-600 mt-1" id="step-3-subtitle">¿Cómo evidenciarán su aprendizaje los estudiantes?</p>
+            </div>
+
+            <!-- SUB-SECCIÓN TAREA -->
+            <div id="formato-tarea-container" class="space-y-6">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Tipo de Evidencia</label>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="submission-type-group">
+                  <label class="radio-card p-4 border rounded-xl cursor-pointer transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600" data-val="file">
+                    <input type="radio" name="submissionType" value="file" class="sr-only" checked>
+                    <div class="font-medium text-slate-800">Archivo Adjunto</div>
+                    <div class="text-sm text-slate-500 mt-1">PDF, Word, Excel, etc.</div>
+                  </label>
+                  <label class="radio-card p-4 border rounded-xl cursor-pointer transition-all border-slate-200 hover:border-orange-300 hover:bg-slate-50" data-val="text">
+                    <input type="radio" name="submissionType" value="text" class="sr-only">
+                    <div class="font-medium text-slate-800">Texto en Línea</div>
+                    <div class="text-sm text-slate-500 mt-1">Escriben directamente en Moodle.</div>
+                  </label>
+                  <label class="radio-card p-4 border rounded-xl cursor-pointer transition-all border-slate-200 hover:border-orange-300 hover:bg-slate-50" data-val="both">
+                    <input type="radio" name="submissionType" value="both" class="sr-only">
+                    <div class="font-medium text-slate-800">Ambos</div>
+                    <div class="text-sm text-slate-500 mt-1">Texto en línea + Archivo adjunto.</div>
+                  </label>
+                  <label class="radio-card p-4 border rounded-xl cursor-pointer transition-all border-slate-200 hover:border-orange-300 hover:bg-slate-50" data-val="offline">
+                    <input type="radio" name="submissionType" value="offline" class="sr-only">
+                    <div class="font-medium text-slate-800">Actividad Offline</div>
+                    <div class="text-sm text-slate-500 mt-1">Presentación en clase, evaluación práctica.</div>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Modalidad de Trabajo</label>
+                <div class="flex flex-col sm:flex-row gap-4" id="group-type-group">
+                  <label class="radio-card-group flex-1 p-4 border rounded-xl cursor-pointer flex items-center gap-3 border-orange-600 bg-orange-50" data-val="false">
+                    <input type="radio" name="isGroup" value="false" class="sr-only" checked>
+                    <div class="icon-indicator p-2 rounded-full bg-orange-100 text-orange-800">
+                      <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-medium">Trabajo Individual</span>
+                  </label>
+                  <label class="radio-card-group flex-1 p-4 border rounded-xl cursor-pointer flex items-center gap-3 border-slate-200" data-val="true">
+                    <input type="radio" name="isGroup" value="true" class="sr-only">
+                    <div class="icon-indicator p-2 rounded-full bg-slate-100 text-slate-400">
+                      <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-medium">Trabajo en Grupo</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-SECCIÓN FORO -->
+            <div id="formato-foro-container" class="space-y-6 hidden">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Selecciona el Formato del Foro</label>
+                <div class="grid grid-cols-1 gap-3" id="forum-format-group">
+                  <label class="radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600" data-val="foro_posteo">
+                    <input type="radio" name="forumFormat" value="foro_posteo" class="sr-only" checked>
+                    <div class="p-2 rounded-full bg-orange-100 text-orange-800 shrink-0"><i data-lucide="message-square-plus" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Intercambio de trabajos y retroalimentación co-evaluativa</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Foro: posteo y archivos</div>
+                      <div class="text-sm text-slate-500 mt-1">Retroalimentación formativa y coevaluación entre participantes.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="foro_disc">
+                    <input type="radio" name="forumFormat" value="foro_disc" class="sr-only">
+                    <div class="p-2 rounded-full bg-slate-100 text-slate-400 shrink-0"><i data-lucide="message-square" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Expresión de conceptualizaciones propias</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Foro: discusión y archivos</div>
+                      <div class="text-sm text-slate-500 mt-1">Reflexión y argumentación personal a partir de lecturas y debates.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="foro_colab">
+                    <input type="radio" name="forumFormat" value="foro_colab" class="sr-only">
+                    <div class="p-2 rounded-full bg-slate-100 text-slate-400 shrink-0"><i data-lucide="users" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Reconstrucción colaborativa de conceptos</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Foro colaborativo</div>
+                      <div class="text-sm text-slate-500 mt-1">Construcción colectiva y enriquecimiento de definiciones conceptuales.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="foro_glosario">
+                    <input type="radio" name="forumFormat" value="foro_glosario" class="sr-only">
+                    <div class="p-2 rounded-full bg-slate-100 text-slate-400 shrink-0"><i data-lucide="book-open" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Redacción conceptual en glosario colaborativo</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Glosario colaborativo</div>
+                      <div class="text-sm text-slate-500 mt-1">Elaboración cooperativa de definiciones y conceptos.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="foro_wiki">
+                    <input type="radio" name="forumFormat" value="foro_wiki" class="sr-only">
+                    <div class="p-2 rounded-full bg-slate-100 text-slate-400 shrink-0"><i data-lucide="layers" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Desarrollo de reflexión permanente</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Wiki personal</div>
+                      <div class="text-sm text-slate-500 mt-1">Construcción de un diario reflexivo sobre el proceso de aprendizaje.</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-SECCIÓN CUESTIONARIO -->
+            <div id="formato-cuestionario-container" class="space-y-6 hidden">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Selecciona la Configuración del Cuestionario</label>
+                <div class="grid grid-cols-1 gap-3" id="quiz-format-group">
+                  <label class="radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600" data-val="quiz_diag">
+                    <input type="radio" name="quizFormat" value="quiz_diag" class="sr-only" checked>
+                    <div class="p-2 rounded-full bg-orange-100 text-orange-850 shrink-0"><i data-lucide="award" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Cuestionario de diagnóstico</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Cuestionario: respuestas cerradas</div>
+                      <div class="text-sm text-slate-500 mt-1">Evaluación diagnóstica objetiva para identificar conocimientos previos.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="quiz_micro">
+                    <input type="radio" name="quizFormat" value="quiz_micro" class="sr-only">
+                    <div class="p-2 rounded-full bg-slate-100 text-slate-400 shrink-0"><i data-lucide="help-circle" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Micro-evaluación de contenidos</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Cuestionario: preguntas abiertas y cerradas</div>
+                      <div class="text-sm text-slate-500 mt-1">Evaluación mixta para verificar comprensión y desarrollo de contenidos.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="quiz_unidad">
+                    <input type="radio" name="quizFormat" value="quiz_unidad" class="sr-only">
+                    <div class="p-2 rounded-full bg-slate-100 text-slate-400 shrink-0"><i data-lucide="settings" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Evaluación de Unidad o Aprendizaje Esperado</div>
+                      <div class="text-xs text-orange-850 font-semibold mt-0.5">Recurso Moodle: Cuestionario: preguntas abiertas y cerradas</div>
+                      <div class="text-sm text-slate-500 mt-1">Evaluación mixta para verificar comprensión y desarrollo de contenidos.</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- PASO 4: Evaluación y Retroalimentación -->
+          <div id="step-4" class="step-content">
+            <div class="border-b pb-4 mb-6">
+              <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="award" class="text-orange-700"></i> Evaluación y Retroalimentación
+              </h2>
+              <p class="text-slate-600 mt-1">¿Cómo calificarás y devolverás comentarios a los estudiantes?</p>
+            </div>
+
+            <div class="space-y-6">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Método de Calificación</label>
+                
+                <!-- Opciones estándar para Tarea y Foro -->
+                <div class="grid grid-cols-1 gap-3" id="standard-grading-container">
+                  <label class="radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600" data-val="rubric">
+                    <input type="radio" name="gradingMethod" value="rubric" class="sr-only" checked>
+                    <div>
+                      <div class="font-medium text-slate-800">Rúbrica (Recomendado)</div>
+                      <div class="text-sm text-slate-500 mt-1">Matriz con criterios y niveles de desempeño. Excelente para tareas complejas y objetividad.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="guide">
+                    <input type="radio" name="gradingMethod" value="guide" class="sr-only">
+                    <div>
+                      <div class="font-medium text-slate-800">Guía de Evaluación</div>
+                      <div class="text-sm text-slate-500 mt-1">Criterios con un puntaje máximo y comentarios por criterio. Más flexible que la rúbrica.</div>
+                    </div>
+                  </label>
+                  <label class="radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50" data-val="simple">
+                    <input type="radio" name="gradingMethod" value="simple" class="sr-only">
+                    <div>
+                      <div class="font-medium text-slate-800">Calificación Simple Directa</div>
+                      <div class="text-sm text-slate-500 mt-1">Solo ingresas una nota final. Útil para tareas muy sencillas o formativas.</div>
+                    </div>
+                  </label>
+                </div>
+
+                <!-- Opción automática bloqueada para Cuestionarios -->
+                <div id="cuestionario-grading-container" class="hidden">
+                  <div class="p-4 border rounded-xl border-orange-600 bg-orange-50 ring-1 ring-orange-600 flex gap-4 items-center">
+                    <div class="p-2 rounded-full bg-orange-100 text-orange-850 shrink-0"><i data-lucide="check-circle" class="w-5 h-5"></i></div>
+                    <div>
+                      <div class="font-semibold text-slate-800">Calificación Automática de Moodle</div>
+                      <div class="text-sm text-slate-500 mt-1">Puntaje obtenido en el cuestionario en ponderación de escala 1.0 a 7.0 con aprobación de 4.0.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Tipos de Retroalimentación en Moodle</label>
+                <div class="space-y-2">
+                  <label class="flex items-center gap-3 p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" id="check-comments" class="w-4 h-4 text-orange-600 rounded" checked>
+                    <div>
+                      <span class="font-medium block text-sm">Comentarios de retroalimentación</span>
+                      <span class="text-xs text-slate-500">Permite escribir comentarios generales al estudiante.</span>
+                    </div>
+                  </label>
+                  <label class="flex items-center gap-3 p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" id="check-files" class="w-4 h-4 text-orange-600 rounded">
+                    <div>
+                      <span class="font-medium block text-sm">Archivos de retroalimentación</span>
+                      <span class="text-xs text-slate-500">Permite subir un archivo con correcciones (ej. el mismo Word del alumno con notas).</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PASO 5: Configuraciones Avanzadas -->
+          <div id="step-5" class="step-content">
+            <div class="border-b pb-4 mb-6">
+              <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="settings" class="text-orange-700"></i> Configuraciones Avanzadas
+              </h2>
+              <p class="text-slate-600 mt-1">Ajustes logísticos para el envío de la tarea.</p>
+            </div>
+
+            <div class="space-y-6">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-3">Intentos Permitidos</label>
+                <select id="select-max-attempts" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-600 bg-white outline-none">
+                  <option value="1">1 (Solo un envío definitivo)</option>
+                  <option value="2">2 (Permite corregir y reenviar tras feedback)</option>
+                  <option value="unlimited">Ilimitados (Hasta la fecha de cierre)</option>
+                </select>
+                <p class="text-xs text-slate-500 mt-1">Permitir más de un intento es ideal para la evaluación formativa.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- PASO 6: Resultado Final -->
+          <div id="step-6" class="step-content">
+            <div class="border-b pb-4 flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-6">
+              <div>
+                <h2 class="text-2xl font-bold text-orange-600 flex items-center gap-2">
+                  <i data-lucide="layout-template"></i> Tu Diseño está Listo
+                </h2>
+                <p class="text-slate-600 mt-1">Copia esta información para configurar tu tarea en Moodle o descárgala en PDF.</p>
+              </div>
+              <button id="btn-download-pdf" class="flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Descargar PDF</span>
+              </button>
+            </div>
+
+            <!-- Contenido que se exportará a PDF -->
+            <div id="pdf-content" class="bg-white">
+              
+              <!-- Encabezado Exclusivo del PDF (oculto en la web) -->
+              <div id="pdf-header" class="hidden mb-6 p-6 border-2 border-orange-850 bg-orange-50 rounded-xl">
+                <h2 class="text-2xl font-bold text-orange-900 mb-4 border-b border-orange-200 pb-2">Planificación de Recurso Educativo</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-800">
+                  <div><strong class="text-orange-800">Diseñado por:</strong> <span id="pdf-designer-name"></span></div>
+                  <div><strong class="text-orange-800">Asignatura:</strong> <span id="pdf-course-name"></span></div>
+                  <div><strong class="text-orange-800">Semana:</strong> <span id="pdf-week-num"></span></div>
+                  <div class="md:col-span-2"><strong class="text-orange-800">Aprendizaje Esperado:</strong> <span id="pdf-learning-outcome"></span></div>
+                </div>
+              </div>
+
+              <!-- Vista en Grid: Plantilla y Guía Moodle -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Columna Izquierda: Plantilla de Instrucciones para Estudiantes -->
+                <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full">
+                  <div class="bg-slate-50 p-4 border-b flex justify-between items-center" data-html2canvas-ignore>
+                    <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                      <i data-lucide="message-square" class="w-4.5 h-4.5"></i> Plantilla
+                    </h3>
+                    <button id="btn-copy-template" class="text-xs flex items-center gap-1 bg-white border border-slate-300 hover:bg-slate-100 px-3 py-1.5 rounded-md transition-all">
+                      <i data-lucide="copy" class="w-3.5 h-3.5" id="copy-icon"></i>
+                      <span id="copy-text">Copiar texto</span>
+                    </button>
+                  </div>
+                  
+                  <div class="p-5 text-slate-700 text-sm leading-relaxed space-y-4" id="final-template">
+                    <!-- Se renderizará dinámicamente -->
+                  </div>
+                </div>
+
+                <!-- Columna Derecha: Guía de Parametrización en Aula Virtual -->
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl shadow-sm overflow-hidden">
+                  <div class="bg-indigo-100/50 p-4 border-b border-indigo-100">
+                    <h3 class="font-semibold text-indigo-900 flex items-center gap-2">
+                      <i data-lucide="settings" class="w-4.5 h-4.5"></i> Guía de Configuración Moodle
+                    </h3>
+                  </div>
+                  <div class="p-5 text-sm space-y-6" id="moodle-tech-guide">
+                    <!-- Se renderizará dinámicamente -->
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Barra Inferior de Navegación -->
+        <div class="mt-10 pt-6 border-t border-slate-200 flex justify-between">
+          <button id="btn-prev" class="flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900 opacity-0 pointer-events-none">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i> Anterior
+          </button>
+          
+          <button id="btn-next" class="flex items-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium hover:shadow-lg transition-all">
+            Siguiente <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+
+          <button id="btn-reset" class="hidden items-center gap-2 px-6 py-2.5 bg-slate-800 text-white rounded-lg font-medium hover:bg-slate-900 transition-all">
+            Diseñar Nueva Tarea
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LÓGICO INTEGRADO (VANILLA JS) -->
+  <script>
+    // Matriz de Datos Curriculares Oficial
+    const aprendizajesData = {
+      "TIC para la Vida Académica": [
+        {
+          resultado: "Utiliza herramientas digitales básicas para el desarrollo de actividades académicas en entornos virtuales.",
+          saberes: {
+            conceptuales: "Ecosistema digital universitario. Herramientas digitales básicas (procesador de texto, almacenamiento en la nube). Entornos virtuales de aprendizaje.",
+            procedimentales: "Identificación de plataformas institucionales. Uso básico de herramientas digitales. Acceso y navegación en entornos virtuales.",
+            actitudinales: "Disposición al uso de tecnologías en el aprendizaje. Interés por el desarrollo de habilidades digitales. Actitud responsable en entornos virtuales."
+          }
+        },
+        {
+          resultado: "Organiza información académica utilizando herramientas digitales en situaciones de estudio.",
+          saberes: {
+            conceptuales: "Organización de la información digital. Gestión de archivos. Estrategias básicas de búsqueda de información académica.",
+            procedimentales: "Organización de archivos en entornos digitales. Uso de carpetas y almacenamiento en la nube. Búsqueda y selección básica de información en fuentes académicas.",
+            actitudinales: "Responsabilidad en el manejo de información. Orden en el trabajo académico. Compromiso con el uso adecuado de recursos digitales."
+          }
+        },
+        {
+          resultado: "Elabora documentos académicos simples utilizando herramientas digitales de uso común.",
+          saberes: {
+            conceptuales: "Procesadores de texto. Formato básico de documentos. Normas básicas de presentación de trabajos académicos.",
+            procedimentales: "Creación de documentos en procesador de texto. Aplicación de formato básico. Uso de herramientas de edición y revisión.",
+            actitudinales: "Rigurosidad en la presentación de trabajos. Disposición a la mejora de productos académicos. Responsabilidad en la elaboración de documentos."
+          }
+        },
+        {
+          resultado: "Presenta información académica mediante recursos digitales, integrando herramientas de apoyo visual.",
+          saberes: {
+            conceptuales: "Comunicación digital. Presentaciones digitales. Principios básicos de comunicación visual.",
+            procedimentales: "Elaboración de presentaciones digitales. Organización de información para exposición. Uso de recursos visuales básicos.",
+            actitudinales: "Confianza en la comunicación digital. Disposición a comunicar información de manera clara. Responsabilidad en la presentación de contenidos."
+          }
+        }
+      ],
+      "Comunicación Oral y Escrita en Español": [
+        {
+          resultado: "Identifica información relevante en textos académicos y técnicos simples, reconociendo ideas principales y secundarias.",
+          saberes: {
+            conceptuales: "Comprensión lectora. Ideas principales y secundarias. Tipos de textos académicos básicos. Estrategias de lectura.",
+            procedimentales: "Lectura guiada de textos simples. Identificación de ideas principales. Subrayado y organización de información.",
+            actitudinales: "Disposición a la lectura comprensiva. Interés por comprender información académica. Responsabilidad en el trabajo individual."
+          }
+        },
+        {
+          resultado: "Organiza ideas en textos breves, utilizando estructuras básicas de comunicación escrita.",
+          saberes: {
+            conceptuales: "Estructura del texto (inicio, desarrollo, cierre). Coherencia y cohesión. Tipos de textos simples (resumen, párrafo, correo).",
+            procedimentales: "Organización de ideas en esquemas. Redacción de textos breves. Uso básico de conectores. Revisión de estructura textual.",
+            actitudinales: "Disposición al orden y claridad en la escritura. Responsabilidad en la presentación de ideas. Actitud de mejora continua."
+          }
+        },
+        {
+          resultado: "Redacta documentos simples, aplicando normas básicas de ortografía y corrección lingüística.",
+          saberes: {
+            conceptuales: "Normas ortográficas básicas. Gramática funcional. Vocabulario académico básico.",
+            procedimentales: "Escritura de textos simples (informes breves, correos). Corrección de errores ortográficos. Revisión y mejora de textos.",
+            actitudinales: "Rigurosidad en el uso del lenguaje. Compromiso con la calidad de la comunicación escrita. Responsabilidad en la entrega de trabajos."
+          }
+        },
+        {
+          resultado: "Expone información de manera oral en situaciones académicas, utilizando recursos básicos de comunicación.",
+          saberes: {
+            conceptuales: "Comunicación oral. Elementos de la expresión oral. Estructura de una exposición.",
+            procedimentales: "Presentaciones orales breves. Uso de apoyo visual simple. Expresión clara de ideas.",
+            actitudinales: "Confianza en la comunicación oral. Respeto por la audiencia. Disposición a participar y mejorar."
+          }
+        }
+      ],
+      "Sistema Escolar y Organización de las Instituciones Escolares": [
+        {
+          resultado: "Reconoce la estructura general del sistema escolar chileno, considerando sus niveles, modalidades, actores institucionales y marcos básicos de funcionamiento.",
+          saberes: {
+            conceptuales: "Sistema escolar chileno. Niveles y modalidades educativas. Comunidad educativa. Roles y funciones de sostenedores, equipos directivos, docentes, asistentes de la educación, estudiantes y familias. Principios generales de calidad, inclusión y servicio educativo.",
+            procedimentales: "Revisión guiada de la estructura del sistema escolar. Identificación de niveles, modalidades y actores en casos simples. Organización inicial de información sobre instituciones escolares. Lectura orientada de esquemas y documentos introductorios del sistema educativo.",
+            actitudinales: "Valoración del sistema escolar como espacio de formación, inclusión y desarrollo social. Disposición a comprender el funcionamiento institucional. Respeto por los distintos actores de la comunidad educativa. Actitud responsable frente al rol técnico en contextos escolares."
+          }
+        },
+        {
+          resultado: "Identifica instrumentos y documentos básicos de organización institucional utilizados en establecimientos escolares, considerando su función en la gestión educativa y administrativa.",
+          saberes: {
+            conceptuales: "Proyecto Educativo Institucional. Reglamento interno. Manuales, protocolos y planes institucionales. Organigrama escolar. Canales de comunicación institucional. Documentación básica de gestión escolar.",
+            procedimentales: "Revisión de documentos institucionales escolares. Identificación de funciones básicas del PEI, reglamento interno y protocolos. Análisis guiado de ejemplos documentales. Relación entre instrumentos institucionales y procesos cotidianos del establecimiento.",
+            actitudinales: "Disposición al uso responsable de información institucional. Respeto por la normativa interna de los establecimientos. Valoración de la organización documental como soporte del servicio educativo. Actitud ordenada y rigurosa frente a la gestión escolar."
+          }
+        },
+        {
+          resultado: "Distingue procesos administrativos básicos y responsabilidades asociadas al funcionamiento de las instituciones escolares, de acuerdo con criterios iniciales de normativa, confidencialidad y calidad de atención a la comunidad educativa.",
+          saberes: {
+            conceptuales: "Procesos administrativos escolares básicos. Registros escolares. Confidencialidad de la información. Atención a la comunidad educativa. Responsabilidades del asistente de la educación en aula, inspectoría y secretariado. Criterios iniciales de derivación y actuación institucional.",
+            procedimentales: "Diferenciación de procesos administrativos simples. Clasificación inicial de responsabilidades según áreas de apoyo escolar. Análisis de situaciones vinculadas a registros, atención y derivación. Reconocimiento de criterios básicos de confidencialidad y calidad de servicio.",
+            actitudinales: "Compromiso con la confidencialidad y el buen trato. Responsabilidad en el manejo inicial de información escolar. Valoración del servicio de calidad a estudiantes, familias y equipos escolares. Actitud ética y colaborativa en el funcionamiento institucional."
+          }
+        }
+      ],
+      "Procesos Administrativos y Registros Escolares": [
+        {
+          resultado: "Ubica documentación, registros escolares y procesos administrativos básicos utilizados en establecimientos educacionales, considerando su finalidad institucional y normativa.",
+          saberes: {
+            conceptuales: "Documentación escolar básica. Registros escolares. Procesos administrativos en establecimientos educacionales. Matrícula, asistencia, certificados, comunicaciones, archivos y derivaciones. Sistemas de información escolar. Función administrativa del asistente de la educación.",
+            procedimentales: "Revisión guiada de documentación escolar real o simulada. Localización de registros según su finalidad institucional. Identificación inicial de procesos administrativos frecuentes. Organización básica de información documental en situaciones escolares simples.",
+            actitudinales: "Valoración del orden y la rigurosidad en la gestión administrativa escolar. Disposición al aprendizaje de procedimientos institucionales. Responsabilidad frente al uso de documentación escolar. Actitud colaborativa en el apoyo al funcionamiento institucional."
+          }
+        },
+        {
+          resultado: "Describe criterios básicos de organización, resguardo y derivación de información escolar, considerando confidencialidad, normativa vigente y calidad de atención a la comunidad educativa.",
+          saberes: {
+            conceptuales: "Organización documental. Confidencialidad de la información escolar. Resguardo de datos personales. Normativa básica asociada a registros escolares. Calidad de atención. Derivación de requerimientos. Canales formales de comunicación institucional.",
+            procedimentales: "Descripción de criterios de organización y resguardo documental. Revisión de casos breves sobre uso responsable de información escolar. Elaboración guiada de procedimientos simples de derivación. Relación entre requerimientos de la comunidad educativa y canales institucionales pertinentes.",
+            actitudinales: "Compromiso con la confidencialidad y el trato respetuoso. Disposición a actuar con prudencia frente a información sensible. Valoración de la atención oportuna y responsable. Actitud ética frente a la gestión de datos y documentos escolares."
+          }
+        },
+        {
+          resultado: "Diferencia funciones administrativas básicas asociadas al apoyo en aula, inspectoría y secretariado, de acuerdo con procedimientos institucionales y criterios iniciales de calidad de servicio.",
+          saberes: {
+            conceptuales: "Funciones administrativas del asistente de la educación. Apoyo administrativo en aula, inspectoría y secretariado. Procedimientos institucionales básicos. Registros de atención, asistencia, comunicaciones y derivación. Calidad de servicio en contextos escolares.",
+            procedimentales: "Diferenciación de funciones administrativas según ámbito de desempeño. Análisis guiado de situaciones propias de aula, inspectoría y secretariado. Clasificación inicial de responsabilidades administrativas. Elaboración de esquemas simples de procesos y funciones escolares.",
+            actitudinales: "Responsabilidad en el cumplimiento de funciones asignadas. Valoración del rol técnico en la continuidad del servicio educativo. Disposición al trabajo ordenado y colaborativo. Actitud respetuosa frente a estudiantes, familias, docentes y equipos directivos."
+          }
+        },
+        {
+          resultado: "Registra situaciones escolares simples vinculadas a convivencia, seguridad y atención de requerimientos, considerando la necesidad de derivación o aplicación de procedimientos básicos.",
+          saberes: {
+            conceptuales: "Convivencia escolar. Ambientes escolares seguros. Situaciones que requieren registro o derivación. Protocolos básicos de actuación. Registro de incidentes o requerimientos. Rol del asistente de la educación en inspectoría y apoyo institucional.",
+            procedimentales: "Registro guiado de situaciones escolares simples. Revisión de formatos institucionales simulados. Reconocimiento de situaciones que requieren derivación. Organización básica de antecedentes vinculados a convivencia, seguridad y atención de requerimientos.",
+            actitudinales: "Actitud preventiva frente a situaciones escolares. Responsabilidad en el registro de hechos relevantes. Respeto por los protocolos institucionales. Disposición a contribuir a ambientes seguros, inclusivos y participativos."
+          }
+        }
+      ],
+      "Prevención de Riesgos y Primeros Auxilios en Contextos Escolares": [
+        {
+          resultado: "Detecta condiciones básicas de riesgo presentes en espacios escolares, considerando factores físicos, ambientales, conductuales y organizacionales que pueden afectar la seguridad de la comunidad educativa.",
+          saberes: {
+            conceptuales: "Prevención de riesgos en contextos escolares. Concepto de riesgo, peligro, accidente e incidente. Factores de riesgo físicos, ambientales, conductuales y organizacionales. Espacios escolares seguros. Rol preventivo del asistente de la educación.",
+            procedimentales: "Observación guiada de espacios escolares reales o simulados. Detección de condiciones de riesgo en salas, patios, pasillos, baños, accesos y espacios comunes. Revisión de situaciones escolares simples asociadas a accidentes o incidentes. Elaboración de listados básicos de riesgos observables.",
+            actitudinales: "Actitud preventiva frente a situaciones de riesgo. Responsabilidad en la observación de ambientes escolares. Disposición al cuidado de estudiantes y comunidad educativa. Valoración de la seguridad como condición para el bienestar y la convivencia escolar."
+          }
+        },
+        {
+          resultado: "Señala medidas básicas de prevención y autocuidado aplicables en contextos escolares, de acuerdo con normas institucionales, protocolos vigentes y criterios de seguridad.",
+          saberes: {
+            conceptuales: "Medidas básicas de prevención. Autocuidado y cuidado de terceros. Normas de seguridad escolar. Protocolos institucionales. Plan Integral de Seguridad Escolar. Señalética, evacuación, zonas de seguridad y procedimientos básicos ante emergencias.",
+            procedimentales: "Revisión guiada de protocolos y planes de seguridad escolar. Señalamiento de medidas preventivas frente a riesgos cotidianos. Participación en ejercicios de reconocimiento de señalética y rutas de evacuación. Relación entre situaciones de riesgo y medidas preventivas pertinentes.",
+            actitudinales: "Disposición al cumplimiento de normas de seguridad. Respeto por los protocolos institucionales. Responsabilidad en la promoción de prácticas preventivas. Actitud colaborativa frente al cuidado de ambientes escolares seguros."
+          }
+        },
+        {
+          resultado: "Reconoce procedimientos básicos de primeros auxilios frente a accidentes o situaciones de emergencia escolar, considerando criterios de actuación inicial, comunicación responsable y derivación oportuna.",
+          saberes: {
+            conceptuales: "Primeros auxilios básicos. Accidentes escolares frecuentes. Caídas, golpes, heridas leves, hemorragias simples, quemaduras menores, desmayos, crisis convulsivas y atragantamiento. Actuación inicial, límites del rol técnico, comunicación y derivación. Seguro escolar.",
+            procedimentales: "Revisión de procedimientos básicos de primeros auxilios. Análisis guiado de casos escolares simulados. Reconocimiento de acciones iniciales permitidas y acciones que requieren derivación. Ejercicios prácticos supervisados de respuesta básica ante situaciones frecuentes.",
+            actitudinales: "Responsabilidad frente a la atención inicial de emergencias. Prudencia para actuar dentro del alcance del rol técnico. Disposición a solicitar apoyo oportunamente. Valoración de la calma, el cuidado y la comunicación responsable ante situaciones de emergencia."
+          }
+        },
+        {
+          resultado: "Registra situaciones escolares simples vinculadas a accidentes, riesgos o emergencias, considerando antecedentes básicos, comunicación institucional y necesidad de derivación según procedimientos establecidos.",
+          saberes: {
+            conceptuales: "Registro de incidentes y accidentes escolares. Antecedentes básicos de una situación de emergencia. Comunicación institucional. Derivación interna y externa. Protocolos de actuación. Confidencialidad y responsabilidad en el manejo de información sensible.",
+            procedimentales: "Registro guiado de situaciones escolares simuladas. Organización básica de antecedentes relevantes. Uso de formatos institucionales simples. Revisión de criterios de comunicación y derivación ante accidentes o emergencias.",
+            actitudinales: "Rigurosidad en el registro de información. Compromiso con la confidencialidad y el trato respetuoso. Responsabilidad en la comunicación oportuna de situaciones de riesgo. Actitud ética frente al resguardo de la integridad de estudiantes y comunidad educativa."
+          }
+        }
+      ],
+      "Identidad, Ética y Rol del Asistente de la Educación": [
+        {
+          resultado: "Reconoce el rol del/de la asistente de la educación en la convivencia escolar, considerando sus funciones, responsabilidades y aportes al funcionamiento seguro, inclusivo y participativo de la comunidad educativa.",
+          saberes: {
+            conceptuales: "Rol del asistente de la educación. Comunidad educativa. Convivencia escolar. Ambientes seguros, inclusivos y participativos. Funciones de apoyo en aula, inspectoría y secretariado. Responsabilidades institucionales básicas.",
+            procedimentales: "Revisión guiada de funciones del asistente de la educación. Identificación de ámbitos de desempeño en situaciones escolares simples. Relación entre rol técnico, convivencia escolar y funcionamiento institucional. Análisis de casos breves sobre participación del asistente en la comunidad educativa.",
+            actitudinales: "Valoración del rol del asistente de la educación. Disposición al trabajo colaborativo. Responsabilidad frente al bienestar de la comunidad escolar. Respeto por los distintos actores de la institución educativa."
+          }
+        },
+        {
+          resultado: "Distingue límites de actuación, criterios éticos y responsabilidades básicas del/de la asistente de la educación frente a situaciones escolares vinculadas a convivencia, seguridad e inclusión.",
+          saberes: {
+            conceptuales: "Ética profesional en contextos escolares. Límites del rol técnico. Responsabilidad institucional. Confidencialidad. Buen trato. Inclusión y equidad. Protocolos básicos de actuación. Derivación responsable.",
+            procedimentales: "Diferenciación de actuaciones pertinentes y no pertinentes al rol técnico. Revisión de situaciones escolares simuladas. Identificación de criterios éticos en casos simples. Reconocimiento de situaciones que requieren apoyo, comunicación o derivación institucional.",
+            actitudinales: "Compromiso con la actuación ética. Prudencia frente a situaciones sensibles. Respeto por los protocolos institucionales. Valoración de la confidencialidad, la inclusión y el buen trato."
+          }
+        },
+        {
+          resultado: "Caracteriza formas básicas de comunicación asertiva y trato profesional con docentes, equipos directivos, estudiantes, familias y público en general, considerando principios de equidad, inclusión y servicio público.",
+          saberes: {
+            conceptuales: "Comunicación asertiva. Trato profesional. Escucha activa. Lenguaje verbal, no verbal y escrito. Atención respetuosa. Equidad, inclusión y servicio público. Relación con docentes, equipos directivos, estudiantes y familias.",
+            procedimentales: "Revisión de ejemplos de comunicación en contextos escolares. Caracterización de formas de trato respetuoso y profesional. Identificación de barreras comunicativas frecuentes. Análisis guiado de interacciones entre asistentes de la educación y comunidad escolar.",
+            actitudinales: "Disposición al diálogo respetuoso. Empatía en la relación con otros. Valoración de la comunicación clara, prudente e inclusiva. Actitud de servicio frente a la comunidad educativa."
+          }
+        },
+        {
+          resultado: "Ensaya formas iniciales de atención y respuesta a requerimientos básicos de la comunidad educativa, mediante comunicación asertiva, trato respetuoso y derivación responsable.",
+          saberes: {
+            conceptuales: "Atención de requerimientos básicos. Comunicación institucional. Canales de derivación. Resolución inicial de solicitudes. Trato respetuoso. Manejo de situaciones comunicativas simples. Criterios de pertinencia, oportunidad y responsabilidad en la atención.",
+            procedimentales: "Simulación guiada de atención a estudiantes, familias, docentes o público general. Elaboración de respuestas breves orales o escritas. Práctica de escucha activa y comunicación asertiva. Derivación de requerimientos según canales institucionales simulados.",
+            actitudinales: "Responsabilidad en la atención de requerimientos. Respeto por la dignidad de las personas. Disposición a colaborar y orientar oportunamente. Actitud profesional, inclusiva y ética en la interacción con la comunidad educativa."
+          }
+        }
+      ]
+    };
+
+    // Diccionario de Competencias Profesionalizadas para Asistentes de la Educación
+    const competenciasData = {
+      "TIC para la Vida Académica": [
+        {
+          competencia: "<strong>CG1.</strong> Expresa sus ideas y opiniones en español y en una lengua extranjera, tanto en modalidad oral, escrita y multimodal, haciendo uso de recursos digitales y tecnologías, en diversas situaciones del ámbito académico, profesional y social.",
+          nivel: "<strong>CG1(1).</strong> Describe información en contextos académicos, utilizando recursos comunicativos y digitales básicos."
+        }
+      ],
+      "Comunicación Oral y Escrita en Español": [
+        {
+          competencia: "<strong>CG1.</strong> Expresa sus ideas y opiniones en español y en una lengua extranjera, tanto en modalidad oral, escrita y multimodal, haciendo uso de recursos digitales y tecnologías, en diversas situaciones del ámbito académico, profesional y social.",
+          nivel: "<strong>CG1(1).</strong> Describe información en contextos académicos, utilizando recursos comunicativos y digitales básicos."
+        }
+      ],
+      "Sistema Escolar y Organización de las Instituciones Escolares": [
+        {
+          competencia: "<strong>CE1.</strong> Colabora en la ejecución de procesos administrativos y operacionales de la organización escolar, de acuerdo con la planificación, normativas vigentes del sistema educativo chileno y herramientas de control de gestión.",
+          nivel: "<strong>CE1(1).</strong> Identifica el funcionamiento sistémico de un colegio, su organigrama, reglamentos internos y Proyecto Educativo Institucional (PEI) para un soporte continuo."
+        }
+      ],
+      "Procesos Administrativos y Registros Escolares": [
+        {
+          competencia: "<strong>CE2.</strong> Administra, resguarda y organiza la documentación escolar (asistencia, matrículas, registros de atención), aplicando criterios normativos, canales de comunicación formal y resguardo absoluto de confidencialidad de la información.",
+          nivel: "<strong>CE2(1).</strong> Ubica, diferencia y procesa registros específicos asociados al apoyo de aula, inspectoría y secretaría con altos estándares de calidad de servicio."
+        }
+      ],
+      "Prevención de Riesgos y Primeros Auxilios en Contextos Escolares": [
+        {
+          competencia: "<strong>CE3.</strong> Ejecuta procedimientos preventivos y de seguridad en el entorno escolar, identificando peligros cotidianos y aplicando primeros auxilios iniciales frente a emergencias, bajo el marco normativo y los límites del rol técnico.",
+          nivel: "<strong>CE3(1).</strong> Registra incidentes, detecta focos de riesgo ambiental o conductual e instruye las primeras acciones de auxilio y derivación correspondientes según protocolos vigentes."
+        }
+      ],
+      "Identidad, Ética y Rol del Asistente de la Educación": [
+        {
+          competencia: "<strong>CE4.</strong> Desarrolla su actividad profesional enmarcada en principios éticos, de inclusión, equidad y comunicación asertiva, impulsando la buena convivencia y la resolución óptima de solicitudes en la comunidad escolar.",
+          nivel: "<strong>CE4(1).</strong> Distingue los límites del rol técnico-profesional, atiende y deriva de forma respetuosa a docentes, directivos, familias y estudiantes en un ambiente escolar seguro."
+        }
+      ]
+    };
+
+    // Catálogo de Instrumentos, Actividades, Recursos y Descripciones
+    const instrumentosData = {
+      "Tarea": [
+        { actividad: "Actividad guiada", recurso: "Tarea: entrega de archivo", descripcion: "Resolución de actividades estructuradas aplicando conceptos mediante guía de aprendizaje." },
+        { actividad: "Planificación de Micro Práctica", recurso: "Tarea: entrega de archivo", descripcion: "Diseño de actividades de transferencia y aplicación práctica de contenidos." },
+        { actividad: "Análisis de registro multimedial", recurso: "Tarea: entrega de archivo", descripcion: "Análisis de recursos audiovisuales mediante resumen y organizador gráfico." },
+        { actividad: "Resumen escrito de texto-contenido", recurso: "Tarea: entrega de archivo", descripcion: "Elaboración de síntesis escrita a partir de lectura comprensiva de documentos." },
+        { actividad: "Análisis de caso", recurso: "Tarea: entrega de archivo", descripcion: "Resolución y análisis estructurado de casos de estudio." },
+        { actividad: "Actividad guiada Lección-Interactiva", recurso: "Lección: contenido estructurado", descripcion: "Desarrollo de itinerarios formativos personalizados y autónomos." }
+      ],
+      "Foro": [
+        { actividad: "Intercambio de trabajos y retroalimentación co-evaluativa", recurso: "Foro: posteo y archivos", descripcion: "Retroalimentación formativa y coevaluación entre participantes." },
+        { actividad: "Expresión de conceptualizaciones propias", recurso: "Foro: discusión y archivos", descripcion: "Reflexión y argumentación personal a partir de lecturas y debates." },
+        { actividad: "Reconstrucción colaborativa de conceptos", recurso: "Foro colaborativo", descripcion: "Construcción colectiva y enriquecimiento de definiciones conceptuales." },
+        { actividad: "Redacción conceptual en glosario colaborativo", recurso: "Glosario colaborativo", descripcion: "Elaboración cooperativa de definiciones y conceptos." },
+        { actividad: "Desarrollo de reflexión permanente", recurso: "Wiki personal", descripcion: "Construcción de un diario reflexivo sobre el proceso de aprendizaje." }
+      ],
+      "Cuestionario": [
+        { actividad: "Cuestionario de diagnóstico", recurso: "Cuestionario: respuestas cerradas", descripcion: "Evaluación diagnóstica objetiva para identificar conocimientos previos." },
+        { actividad: "Micro-evaluación de contenidos", recurso: "Cuestionario: preguntas abiertas y cerradas", descripcion: "Evaluación mixta para verificar comprensión y desarrollo de contenidos." },
+        { actividad: "Evaluación de Unidad o Aprendizaje Esperado", recurso: "Cuestionario: preguntas abiertas y cerradas", descripcion: "Evaluación mixta para verificar comprensión y desarrollo de contenidos." }
+      ]
+    };
+
+    // Estado principal del Formulario
+    let currentStep = 1;
+    const formData = {
+      name: '',
+      course: '',
+      learningOutcomeIndex: '',
+      competenciaIndex: 0,
+      week: '',
+      saberes: { conceptual: false, procedimental: false, actitudinal: false },
+      title: '',
+      activityDescription: '',
+      bloomLevel: 'Comprensión',
+      instrumentType: 'Tarea',
+      selectedActivityIndex: 0,
+      submissionType: 'file',
+      isGroup: false,
+      gradingMethod: 'rubric',
+      feedbackComments: true,
+      feedbackFiles: false,
+      maxAttempts: '1',
+      forumFormat: 'foro_posteo',
+      quizFormat: 'quiz_diag'
+    };
+
+    // Inicializar Iconos y Semanas al cargar el DOM
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      poblarSemanas();
+      vincularListeners();
+      actualizarProgresoNavegacion();
+      actualizarSelectorActividades();
+      updateActivityDescriptionUI();
+    });
+
+    // Poblar Selector de 16 Semanas
+    function poblarSemanas() {
+      const selectWeek = document.getElementById('select-week');
+      if (selectWeek) {
+        for (let i = 1; i <= 16; i++) {
+          const option = document.createElement('option');
+          option.value = `Semana ${i}`;
+          option.textContent = `Semana ${i}`;
+          selectWeek.appendChild(option);
+        }
+      }
+    }
+
+    // Mapeos de Claves de Tarjetas del Paso 3 a Indices del Paso 2
+    function getForoIndexByVal(val) {
+      const map = {
+        'foro_posteo': 0,
+        'foro_disc': 1,
+        'foro_colab': 2,
+        'foro_glosario': 3,
+        'foro_wiki': 4
+      };
+      return map[val] !== undefined ? map[val] : -1;
+    }
+
+    // Obtener índice de cuestionario
+    function getQuizIndexByVal(val) {
+      const map = {
+        'quiz_diag': 0,
+        'quiz_micro': 1,
+        'quiz_unidad': 2
+      };
+      return map[val] !== undefined ? map[val] : -1;
+    }
+
+    // Actualizar el desplegable de actividades dinámicas según el tipo de instrumento
+    function actualizarSelectorActividades() {
+      const selectActivity = document.getElementById('select-activity');
+      if (!selectActivity) return;
+      selectActivity.innerHTML = '';
+      
+      const actividades = instrumentosData[formData.instrumentType];
+      actividades.forEach((act, index) => {
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = act.actividad;
+        selectActivity.appendChild(option);
+      });
+      
+      formData.selectedActivityIndex = 0;
+      actualizarFichaTecnica();
+      syncStep3Selectors();
+    }
+
+    // Actualizar los datos de la Ficha Técnica visible en el Paso 2
+    function actualizarFichaTecnica() {
+      const currentActivity = instrumentosData[formData.instrumentType][formData.selectedActivityIndex];
+      const techCardContainer = document.getElementById('tech-card-container');
+      if (currentActivity && techCardContainer) {
+        techCardContainer.classList.remove('hidden');
+        document.getElementById('tech-card-recurso').textContent = currentActivity.recurso;
+        document.getElementById('tech-card-desc').textContent = currentActivity.descripcion;
+      } else if (techCardContainer) {
+        techCardContainer.classList.add('hidden');
+      }
+    }
+
+    // Sincronizar selectores del Paso 3 de acuerdo a las opciones del Paso 2
+    function syncStep3Selectors() {
+      if (formData.instrumentType === 'Foro') {
+        const map = ['foro_posteo', 'foro_disc', 'foro_colab', 'foro_glosario', 'foro_wiki'];
+        const val = map[formData.selectedActivityIndex];
+        if (val) {
+          const card = document.querySelector(`#forum-format-group .radio-card-forum[data-val="${val}"]`);
+          if (card) {
+            document.querySelectorAll('#forum-format-group .radio-card-forum').forEach(c => {
+              c.className = "radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50";
+              const input = c.querySelector('input');
+              if (input) input.checked = false;
+            });
+            card.className = "radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-teal-800 bg-teal-50 ring-1 ring-teal-800";
+            const input = card.querySelector('input');
+            if (input) input.checked = true;
+            formData.forumFormat = val;
+          }
+        }
+      } else if (formData.instrumentType === 'Cuestionario') {
+        const map = ['quiz_diag', 'quiz_micro', 'quiz_unidad'];
+        const val = map[formData.selectedActivityIndex];
+        if (val) {
+          const card = document.querySelector(`#quiz-format-group .radio-card-quiz[data-val="${val}"]`);
+          if (card) {
+            document.querySelectorAll('#quiz-format-group .radio-card-quiz').forEach(c => {
+              c.className = "radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50";
+              const input = c.querySelector('input');
+              if (input) input.checked = false;
+            });
+            card.className = "radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-teal-800 bg-teal-50 ring-1 ring-teal-800";
+            const input = card.querySelector('input');
+            if (input) input.checked = true;
+            formData.quizFormat = val;
+          }
+        }
+      }
+    }
+
+    // Actualizar Textos Dinámicos de Descripción de Actividad
+    function updateActivityDescriptionUI() {
+      const label = document.getElementById('label-activity-desc');
+      const textarea = document.getElementById('textarea-activity-desc');
+      if (!label || !textarea) return;
+
+      if (formData.instrumentType === 'Tarea') {
+        label.innerHTML = 'Descripción TAREA:';
+        textarea.placeholder = 'Describa la tarea que el o la estudiante debe realizar.';
+      } else if (formData.instrumentType === 'Foro') {
+        label.innerHTML = 'Descripción FORO:';
+        textarea.placeholder = 'Detalle la o las preguntas que las o los estudiantes deben responder y una breve descripción de lo que deben realizar en el foro.';
+      } else if (formData.instrumentType === 'Cuestionario') {
+        label.innerHTML = 'Descripción CUESTIONARIO:';
+        textarea.placeholder = 'Detalle la organización del cuestionario, cantidad de preguntas en general y tipo de preguntas.';
+      }
+    }
+
+    // Gestionar visualización condicional de Formatos de Paso 3 y Calificación de Paso 4
+    function actualizarVistasCondicionales() {
+      const formatoTarea = document.getElementById('formato-tarea-container');
+      const formatoForo = document.getElementById('formato-foro-container');
+      const formatoCuestionario = document.getElementById('formato-cuestionario-container');
+      const step3Subtitle = document.getElementById('step-3-subtitle');
+
+      if (formatoTarea && formatoForo && formatoCuestionario) {
+        formatoTarea.classList.add('hidden');
+        formatoForo.classList.add('hidden');
+        formatoCuestionario.classList.add('hidden');
+
+        if (formData.instrumentType === 'Tarea') {
+          formatoTarea.classList.remove('hidden');
+          if (step3Subtitle) step3Subtitle.textContent = '¿Cómo evidenciarán su aprendizaje los estudiantes?';
+        } else if (formData.instrumentType === 'Foro') {
+          formatoForo.classList.remove('hidden');
+          if (step3Subtitle) step3Subtitle.textContent = 'Define el formato y el tipo de foro para la semana señalada';
+        } else if (formData.instrumentType === 'Cuestionario') {
+          formatoCuestionario.classList.remove('hidden');
+          if (step3Subtitle) step3Subtitle.textContent = 'Define la tipología de cuestionario para la semana señalada';
+        }
+      }
+      
+      syncStep3Selectors();
+
+      // Configuración condicional para Paso 4: Evaluación
+      const standardGrading = document.getElementById('standard-grading-container');
+      const cuestionarioGrading = document.getElementById('cuestionario-grading-container');
+      
+      if (standardGrading && cuestionarioGrading) {
+        if (formData.instrumentType === 'Cuestionario') {
+          standardGrading.classList.add('hidden');
+          cuestionarioGrading.classList.remove('hidden');
+          formData.gradingMethod = 'cuestionario_auto';
+        } else {
+          standardGrading.classList.remove('hidden');
+          cuestionarioGrading.classList.add('hidden');
+          
+          // Restaurar a rúbrica si venía de cuestionario automático
+          if (formData.gradingMethod === 'cuestionario_auto') {
+            formData.gradingMethod = 'rubric';
+            document.querySelectorAll('#standard-grading-container .radio-card-grading').forEach(c => {
+              c.className = "radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50";
+            });
+            const firstCard = document.querySelector('#standard-grading-container .radio-card-grading[data-val="rubric"]');
+            if (firstCard) firstCard.className = "radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-teal-800 bg-teal-50 ring-1 ring-teal-800";
+          }
+        }
+      }
+    }
+
+    // Vincular Eventos de Entrada de Datos con comprobación de existencia para evitar errores Null
+    function vincularListeners() {
+      // Inputs de Identificación
+      const inputName = document.getElementById('input-name');
+      if (inputName) inputName.addEventListener('input', e => formData.name = e.target.value);
+      
+      const selectWeek = document.getElementById('select-week');
+      if (selectWeek) selectWeek.addEventListener('change', e => formData.week = e.target.value);
+      
+      // Selectores Dinámicos de Malla Curricular
+      const selectCourse = document.getElementById('select-course');
+      const selectLearningOutcome = document.getElementById('select-learning-outcome');
+      const containerLearningOutcome = document.getElementById('container-learning-outcome');
+      const containerSaberes = document.getElementById('container-saberes');
+      const containerCompetencias = document.getElementById('container-competencias');
+      const compListDiv = document.getElementById('competencias-list');
+
+      if (selectCourse) {
+        selectCourse.addEventListener('change', (e) => {
+          formData.course = e.target.value;
+          formData.learningOutcomeIndex = '';
+          formData.saberes = { conceptual: false, procedimental: false, actitudinal: false };
+          formData.competenciaIndex = 0;
+          
+          // Resetear Checkboxes
+          const checkConceptual = document.getElementById('check-saber-conceptual');
+          const checkProcedimental = document.getElementById('check-saber-procedimental');
+          const checkActitudinal = document.getElementById('check-saber-actitudinal');
+          
+          if (checkConceptual) checkConceptual.checked = false;
+          if (checkProcedimental) checkProcedimental.checked = false;
+          if (checkActitudinal) checkActitudinal.checked = false;
+
+          if (formData.course && aprendizajesData[formData.course]) {
+            // Mostrar y poblar competencias dinámicamente
+            if (containerCompetencias && compListDiv && competenciasData[formData.course]) {
+              containerCompetencias.classList.remove('hidden');
+              compListDiv.innerHTML = '';
+              
+              const comps = competenciasData[formData.course];
+              
+              if (comps.length > 1) {
+                compListDiv.innerHTML = `<p class="text-sm font-semibold text-orange-900 mb-3">Esta asignatura tiene múltiples competencias. Selecciona la que abordarás:</p>`;
+                comps.forEach((c, idx) => {
+                  compListDiv.innerHTML += `
+                    <label class="flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-all ${idx === 0 ? 'border-orange-600 bg-orange-50 ring-1 ring-orange-600' : 'border-slate-200 hover:bg-slate-50'} mb-2 comp-radio-label">
+                        <input type="radio" name="comp_selection" value="${idx}" class="mt-1 shrink-0 text-orange-600 focus:ring-orange-500" ${idx === 0 ? 'checked' : ''}>
+                        <div class="flex flex-col space-y-2">
+                            <div>
+                                <span class="block text-xs font-bold text-orange-900 uppercase tracking-wider mb-1 flex items-center gap-1"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i> Competencia:</span>
+                                <p class="text-sm text-slate-700 leading-relaxed">${c.competencia}</p>
+                            </div>
+                            <div>
+                                <span class="block text-xs font-bold text-orange-900 uppercase tracking-wider mb-1 flex items-center gap-1"><i data-lucide="bar-chart" class="w-3.5 h-3.5"></i> Nivel de Dominio:</span>
+                                <p class="text-sm text-slate-700 leading-relaxed">${c.nivel}</p>
+                            </div>
+                        </div>
+                    </label>
+                  `;
+                });
+                
+                // Add event listeners for new dynamic radio buttons
+                setTimeout(() => {
+                  document.querySelectorAll('input[name="comp_selection"]').forEach(radio => {
+                    radio.addEventListener('change', (ev) => {
+                      formData.competenciaIndex = parseInt(ev.target.value);
+                      document.querySelectorAll('.comp-radio-label').forEach(label => {
+                         label.classList.remove('border-orange-600', 'bg-orange-50', 'ring-1', 'ring-orange-600');
+                         label.classList.add('border-slate-200');
+                      });
+                      ev.target.closest('label').classList.add('border-orange-600', 'bg-orange-50', 'ring-1', 'ring-orange-600');
+                      ev.target.closest('label').classList.remove('border-slate-200');
+                      renderSummaryStep2();
+                    });
+                  });
+                  lucide.createIcons();
+                }, 0);
+
+              } else if (comps.length === 1) {
+                compListDiv.innerHTML = `
+                  <div>
+                    <span class="block text-xs font-bold text-orange-900 uppercase tracking-wider mb-1 flex items-center gap-1"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i> Competencia:</span>
+                    <p class="text-sm text-slate-700 leading-relaxed">${comps[0].competencia}</p>
+                  </div>
+                  <div class="mt-4">
+                    <span class="block text-xs font-bold text-orange-900 uppercase tracking-wider mb-1 flex items-center gap-1"><i data-lucide="bar-chart" class="w-3.5 h-3.5"></i> Nivel de Dominio de Competencia:</span>
+                    <p class="text-sm text-slate-700 leading-relaxed">${comps[0].nivel}</p>
+                  </div>
+                `;
+                setTimeout(() => lucide.createIcons(), 0);
+              }
+            }
+
+            if (containerLearningOutcome) containerLearningOutcome.classList.remove('hidden');
+            if (containerSaberes) containerSaberes.classList.add('hidden');
+            
+            if (selectLearningOutcome) {
+              selectLearningOutcome.innerHTML = '<option value="" disabled selected>Selecciona un aprendizaje esperado...</option>';
+              aprendizajesData[formData.course].forEach((aprendizaje, idx) => {
+                const option = document.createElement('option');
+                option.value = idx;
+                option.textContent = aprendizaje.resultado;
+                selectLearningOutcome.appendChild(option);
+              });
+            }
+          } else {
+            if (containerCompetencias) containerCompetencias.classList.add('hidden');
+            if (containerLearningOutcome) containerLearningOutcome.classList.add('hidden');
+            if (containerSaberes) containerSaberes.classList.add('hidden');
+          }
+          renderSummaryStep2();
+        });
+      }
+
+      if (selectLearningOutcome) {
+        selectLearningOutcome.addEventListener('change', (e) => {
+          formData.learningOutcomeIndex = e.target.value;
+          const objOutcome = aprendizajesData[formData.course][formData.learningOutcomeIndex];
+
+          if (objOutcome) {
+            if (containerSaberes) containerSaberes.classList.remove('hidden');
+            const textConceptual = document.getElementById('text-saber-conceptual');
+            const textProcedimental = document.getElementById('text-saber-procedimental');
+            if (textConceptual) textConceptual.textContent = objOutcome.saberes.conceptuales;
+            if (textProcedimental) textProcedimental.textContent = objOutcome.saberes.procedimentales;
+            
+            const actitudinalLabel = document.getElementById('label-saber-actitudinal');
+            const textActitudinal = document.getElementById('text-saber-actitudinal');
+            if (objOutcome.saberes.actitudinales && objOutcome.saberes.actitudinales.trim() !== '') {
+              if (actitudinalLabel) actitudinalLabel.classList.remove('hidden');
+              if (textActitudinal) textActitudinal.textContent = objOutcome.saberes.actitudinales;
+            } else {
+              if (actitudinalLabel) actitudinalLabel.classList.add('hidden');
+            }
+          }
+          renderSummaryStep2();
+        });
+      }
+
+      // Checkboxes de Saberes
+      const checkSaberConceptual = document.getElementById('check-saber-conceptual');
+      if (checkSaberConceptual) {
+        checkSaberConceptual.addEventListener('change', e => {
+          formData.saberes.conceptual = e.target.checked;
+          renderSummaryStep2();
+        });
+      }
+
+      const checkSaberProcedimental = document.getElementById('check-saber-procedimental');
+      if (checkSaberProcedimental) {
+        checkSaberProcedimental.addEventListener('change', e => {
+          formData.saberes.procedimental = e.target.checked;
+          renderSummaryStep2();
+        });
+      }
+
+      const checkSaberActitudinal = document.getElementById('check-saber-actitudinal');
+      if (checkSaberActitudinal) {
+        checkSaberActitudinal.addEventListener('change', e => {
+          formData.saberes.actitudinal = e.target.checked;
+          renderSummaryStep2();
+        });
+      }
+
+      // Paso 2: Actividad e Instrumento (Triple Botonera)
+      const btnsInstrumento = {
+        'Tarea': document.getElementById('btn-instrument-tarea'),
+        'Foro': document.getElementById('btn-instrument-foro'),
+        'Cuestionario': document.getElementById('btn-instrument-cuestionario')
+      };
+
+      Object.keys(btnsInstrumento).forEach(type => {
+        const btn = btnsInstrumento[type];
+        if (btn) {
+          btn.addEventListener('click', () => {
+            formData.instrumentType = type;
+            
+            // Re-maquetar estados activos
+            Object.keys(btnsInstrumento).forEach(key => {
+              const b = btnsInstrumento[key];
+              if (b) {
+                const icon = b.querySelector('span');
+                b.className = "p-4 border rounded-xl text-left transition-all border-slate-200 hover:border-orange-350 hover:bg-slate-50";
+                if (icon) icon.className = "text-slate-500";
+              }
+            });
+            
+            btn.className = "p-4 border rounded-xl text-left transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600";
+            const currentIcon = btn.querySelector('span');
+            if (currentIcon) currentIcon.className = "text-orange-600";
+            
+            actualizarSelectorActividades();
+            actualizarVistasCondicionales();
+            updateActivityDescriptionUI();
+          });
+        }
+      });
+
+      // Selección de la actividad
+      const selectActivity = document.getElementById('select-activity');
+      if (selectActivity) {
+        selectActivity.addEventListener('change', (e) => {
+          formData.selectedActivityIndex = parseInt(e.target.value);
+          actualizarFichaTecnica();
+          syncStep3Selectors();
+        });
+      }
+
+      // Nivel cognitivo e instrumento
+      const inputTitle = document.getElementById('input-title');
+      if (inputTitle) inputTitle.addEventListener('input', e => formData.title = e.target.value);
+
+      const textareaActivityDesc = document.getElementById('textarea-activity-desc');
+      if (textareaActivityDesc) textareaActivityDesc.addEventListener('input', e => formData.activityDescription = e.target.value);
+      
+      const selectBloom = document.getElementById('select-bloom');
+      if (selectBloom) selectBloom.addEventListener('change', e => formData.bloomLevel = e.target.value);
+
+      // Paso 3: Radio Cards interactivos de Formatos
+      document.querySelectorAll('#submission-type-group .radio-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.getAttribute('data-val');
+          formData.submissionType = val;
+          document.querySelectorAll('#submission-type-group .radio-card').forEach(c => {
+            c.className = "radio-card p-4 border rounded-xl cursor-pointer transition-all border-slate-200 hover:border-orange-300 hover:bg-slate-50";
+          });
+          card.className = "radio-card p-4 border rounded-xl cursor-pointer transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600";
+        });
+      });
+
+      document.querySelectorAll('#group-type-group .radio-card-group').forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.getAttribute('data-val') === 'true';
+          formData.isGroup = val;
+          document.querySelectorAll('#group-type-group .radio-card-group').forEach(c => {
+            c.className = "radio-card-group flex-1 p-4 border rounded-xl cursor-pointer flex items-center gap-3 border-slate-200";
+            const indicator = c.querySelector('.icon-indicator');
+            if (indicator) indicator.className = "icon-indicator p-2 rounded-full bg-slate-100 text-slate-400";
+          });
+          card.className = "radio-card-group flex-1 p-4 border rounded-xl cursor-pointer flex items-center gap-3 border-orange-600 bg-orange-50";
+          const currentIndicator = card.querySelector('.icon-indicator');
+          if (currentIndicator) currentIndicator.className = "icon-indicator p-2 rounded-full bg-orange-100 text-orange-850";
+        });
+      });
+
+      // Paso 3: Selección de Tarjetas de Foro y sincronización con Paso 2
+      document.querySelectorAll('#forum-format-group .radio-card-forum').forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.getAttribute('data-val');
+          formData.forumFormat = val;
+          
+          const matchingIndex = getForoIndexByVal(val);
+          if (matchingIndex !== -1) {
+            formData.selectedActivityIndex = matchingIndex;
+            const selectActivity = document.getElementById('select-activity');
+            if (selectActivity) {
+              selectActivity.value = matchingIndex;
+            }
+            actualizarFichaTecnica();
+          }
+
+          document.querySelectorAll('#forum-format-group .radio-card-forum').forEach(c => {
+            c.className = "radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50";
+            const input = c.querySelector('input');
+            if (input) input.checked = false;
+          });
+          card.className = "radio-card-forum p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600";
+          const input = card.querySelector('input');
+          if (input) input.checked = true;
+        });
+      });
+
+      // Paso 3: Selección de Tarjetas de Cuestionario y sincronización con Paso 2
+      document.querySelectorAll('#quiz-format-group .radio-card-quiz').forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.getAttribute('data-val');
+          formData.quizFormat = val;
+
+          const matchingIndex = getQuizIndexByVal(val);
+          if (matchingIndex !== -1) {
+            formData.selectedActivityIndex = matchingIndex;
+            const selectActivity = document.getElementById('select-activity');
+            if (selectActivity) {
+              selectActivity.value = matchingIndex;
+            }
+            actualizarFichaTecnica();
+          }
+
+          document.querySelectorAll('#quiz-format-group .radio-card-quiz').forEach(c => {
+            c.className = "radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50";
+            const input = c.querySelector('input');
+            if (input) input.checked = false;
+          });
+          card.className = "radio-card-quiz p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-orange-600 bg-orange-50 ring-1 ring-orange-600";
+          const input = card.querySelector('input');
+          if (input) input.checked = true;
+        });
+      });
+
+      // Paso 4: Calificación y Retroalimentación
+      document.querySelectorAll('#standard-grading-container .radio-card-grading').forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.getAttribute('data-val');
+          formData.gradingMethod = val;
+          document.querySelectorAll('#standard-grading-container .radio-card-grading').forEach(c => {
+            c.className = "radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-slate-200 hover:bg-slate-50";
+          });
+          card.className = "radio-card-grading p-4 border rounded-xl cursor-pointer flex gap-4 items-center transition-all border-orange-700 bg-orange-50 ring-1 ring-orange-700";
+        });
+      });
+
+      const checkComments = document.getElementById('check-comments');
+      if (checkComments) checkComments.addEventListener('change', e => formData.feedbackComments = e.target.checked);
+      
+      const checkFiles = document.getElementById('check-files');
+      if (checkFiles) checkFiles.addEventListener('change', e => formData.feedbackFiles = e.target.checked);
+
+      // Paso 5: Ajustes
+      const selectMaxAttempts = document.getElementById('select-max-attempts');
+      if (selectMaxAttempts) selectMaxAttempts.addEventListener('change', e => formData.maxAttempts = e.target.value);
+
+      // Botones de Navegación del Formulario
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnReset = document.getElementById('btn-reset');
+      
+      if (btnPrev) btnPrev.addEventListener('click', prevStep);
+      if (btnNext) btnNext.addEventListener('click', nextStep);
+      if (btnReset) btnReset.addEventListener('click', resetForm);
+
+      // Botón de Copiado de Plantilla (Fallback robusto para iFrames)
+      const btnCopyTemplate = document.getElementById('btn-copy-template');
+      if (btnCopyTemplate) {
+        btnCopyTemplate.addEventListener('click', () => {
+          const textToCopy = document.getElementById('final-template').innerText;
+          
+          const textarea = document.createElement('textarea');
+          textarea.value = textToCopy;
+          textarea.style.position = 'fixed';
+          document.body.appendChild(textarea);
+          textarea.select();
+          
+          try {
+            document.execCommand('copy');
+            const iconSpan = document.getElementById('copy-icon');
+            const textSpan = document.getElementById('copy-text');
+            
+            if (iconSpan) iconSpan.setAttribute('data-lucide', 'check-circle');
+            if (iconSpan) iconSpan.classList.add('text-orange-500');
+            if (textSpan) textSpan.innerText = '¡Copiado!';
+            lucide.createIcons();
+
+            setTimeout(() => {
+              if (iconSpan) iconSpan.setAttribute('data-lucide', 'copy');
+              if (iconSpan) iconSpan.classList.remove('text-orange-500');
+              if (textSpan) textSpan.innerText = 'Copiar texto';
+              lucide.createIcons();
+            }, 2000);
+          } catch (err) {
+            console.error('Error al copiar: ', err);
+          }
+          document.body.removeChild(textarea);
+        });
+      }
+
+      // Botón de Descarga del PDF
+      const btnDownloadPdf = document.getElementById('btn-download-pdf');
+      if (btnDownloadPdf) btnDownloadPdf.addEventListener('click', handleDownloadPdf);
+    }
+
+    // Actualizar Resumen de Alineación en el Paso 2
+    function renderSummaryStep2() {
+      const summaryBox = document.getElementById('summary-alignment-box');
+      const summaryCompBox = document.getElementById('summary-comp-box');
+      const summaryOutcomeText = document.getElementById('summary-outcome-text');
+      const summarySaberesListBox = document.getElementById('summary-saberes-list-box');
+      const summarySaberesList = document.getElementById('summary-saberes-list');
+
+      if (!summaryBox) return;
+
+      if (formData.course && formData.learningOutcomeIndex !== '') {
+        summaryBox.classList.remove('hidden');
+        const objOutcome = aprendizajesData[formData.course][formData.learningOutcomeIndex];
+        
+        if (summaryCompBox && competenciasData[formData.course]) {
+          const selectedComp = competenciasData[formData.course][formData.competenciaIndex || 0];
+          summaryCompBox.innerHTML = `
+            <p><strong>Competencia:</strong><br><span class="inline-block mt-0.5">${selectedComp.competencia}</span></p>
+            <p><strong>Nivel de Dominio:</strong><br><span class="inline-block mt-0.5">${selectedComp.nivel}</span></p>
+          `;
+        }
+        
+        if (summaryOutcomeText) summaryOutcomeText.textContent = objOutcome.resultado;
+
+        if (summarySaberesList) {
+          summarySaberesList.innerHTML = '';
+          let hasSaberes = false;
+
+          if (formData.saberes.conceptual) {
+            summarySaberesList.innerHTML += `<li><strong>Conceptuales:</strong> ${objOutcome.saberes.conceptuales}</li>`;
+            hasSaberes = true;
+          }
+          if (formData.saberes.procedimental) {
+            summarySaberesList.innerHTML += `<li><strong>Procedimentales:</strong> ${objOutcome.saberes.procedimentales}</li>`;
+            hasSaberes = true;
+          }
+          if (formData.saberes.actitudinal && objOutcome.saberes.actitudinales) {
+            summarySaberesList.innerHTML += `<li><strong>Actitudinales:</strong> ${objOutcome.saberes.actitudinales}</li>`;
+            hasSaberes = true;
+          }
+
+          if (hasSaberes && summarySaberesListBox) {
+            summarySaberesListBox.classList.remove('hidden');
+          } else if (summarySaberesListBox) {
+            summarySaberesListBox.classList.add('hidden');
+          }
+        }
+      } else {
+        summaryBox.classList.add('hidden');
+      }
+    }
+
+    // Funciones de Navegación del Formulario
+    function nextStep() {
+      if (currentStep < 6) {
+        currentStep++;
+        actualizarProgresoNavegacion();
+      }
+    }
+
+    // Volver un paso atrás
+    function prevStep() {
+      if (currentStep > 1) {
+        currentStep--;
+        actualizarProgresoNavegacion();
+      }
+    }
+
+    function resetForm() {
+      currentStep = 1;
+      formData.name = '';
+      formData.course = '';
+      formData.learningOutcomeIndex = '';
+      formData.competenciaIndex = 0;
+      formData.week = '';
+      formData.saberes = { conceptual: false, procedimental: false, actitudinal: false };
+      formData.title = '';
+      formData.activityDescription = '';
+      formData.bloomLevel = 'Comprensión';
+      formData.instrumentType = 'Tarea';
+      formData.selectedActivityIndex = 0;
+      formData.submissionType = 'file';
+      formData.isGroup = false;
+      formData.gradingMethod = 'rubric';
+      formData.feedbackComments = true;
+      formData.feedbackFiles = false;
+      formData.maxAttempts = '1';
+
+      // Resetear Inputs Visuales
+      const inputName = document.getElementById('input-name');
+      const selectCourse = document.getElementById('select-course');
+      const selectWeek = document.getElementById('select-week');
+      const textareaActivityDesc = document.getElementById('textarea-activity-desc');
+      const selectBloom = document.getElementById('select-bloom');
+      const selectMaxAttempts = document.getElementById('select-max-attempts');
+      const checkComments = document.getElementById('check-comments');
+      const checkFiles = document.getElementById('check-files');
+
+      if (inputName) inputName.value = '';
+      if (selectCourse) selectCourse.value = '';
+      if (selectWeek) selectWeek.value = '';
+      if (textareaActivityDesc) textareaActivityDesc.value = '';
+      if (selectBloom) selectBloom.value = 'Comprensión';
+      if (selectMaxAttempts) selectMaxAttempts.value = '1';
+      if (checkComments) checkComments.checked = true;
+      if (checkFiles) checkFiles.checked = false;
+
+      // Ocultar bloque de competencias al resetear
+      const containerCompetencias = document.getElementById('container-competencias');
+      if (containerCompetencias) containerCompetencias.classList.add('hidden');
+
+      // Forzar clicks de reset en el selector de tipo de instrumento
+      const btnInstrumentTarea = document.getElementById('btn-instrument-tarea');
+      if (btnInstrumentTarea) btnInstrumentTarea.click();
+
+      // Disparar evento change en asignatura para limpiar selectores anidados
+      if (selectCourse) selectCourse.dispatchEvent(new Event('change'));
+
+      actualizarProgresoNavegacion();
+    }
+
+    // Actualizar Progreso del Menú Lateral e Interfaces de Pasos
+    function actualizarProgresoNavegacion() {
+      // Ocultar todos los contenidos de paso y mostrar solo el activo
+      document.querySelectorAll('.step-content').forEach((content, index) => {
+        if (index + 1 === currentStep) {
+          content.classList.add('active');
+        } else {
+          content.classList.remove('active');
+        }
+      });
+
+      // Actualizar Barra lateral (Sidebar) de acuerdo con los nuevos requerimientos visuales en Naranja (Orange)
+      const stepsList = ['user', 'target', 'file-text', 'award', 'settings', 'layout-template'];
+      document.querySelectorAll('.sidebar-step').forEach((btn, index) => {
+        const stepNum = index + 1;
+        const iconContainer = btn.querySelector('.icon-container');
+        
+        // Limpieza de clases previas (Reset completo)
+        btn.classList.remove(
+          'bg-orange-600', 'text-white', 'shadow-md', 'border-transparent',
+          'bg-white', 'text-orange-650', 'border-orange-600', 'hover:bg-orange-50', 'shadow-sm',
+          'bg-slate-50', 'text-slate-400', 'border-slate-200', 'cursor-not-allowed', 'border'
+        );
+        if (iconContainer) {
+          iconContainer.className = "icon-container shrink-0";
+        }
+        
+        // Asegurar que siempre tenga borde base
+        btn.classList.add('border');
+        
+        if (currentStep === stepNum) {
+          // Sección activa: Fondo naranja oscuro, letras blancas y sombra
+          btn.classList.add('bg-orange-600', 'text-white', 'border-transparent', 'shadow-md');
+          if (iconContainer) {
+            iconContainer.classList.add('text-white');
+            iconContainer.innerHTML = `<i data-lucide="${stepsList[index]}" class="w-4 h-4"></i>`;
+          }
+          btn.disabled = false;
+        } else if (currentStep > stepNum) {
+          // Sección inactiva pero completada: Fondo claro, borde naranja, letras naranja
+          btn.classList.add('bg-white', 'text-orange-600', 'border-orange-600', 'hover:bg-orange-50', 'shadow-sm');
+          if (iconContainer) {
+            iconContainer.classList.add('text-orange-600');
+            iconContainer.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i>`;
+          }
+          btn.disabled = false;
+        } else {
+          // Sección bloqueada: Estilo grisáceo apagado
+          btn.classList.add('bg-slate-50', 'text-slate-400', 'border-slate-200', 'cursor-not-allowed');
+          if (iconContainer) {
+            iconContainer.classList.add('text-slate-300');
+            iconContainer.innerHTML = `<i data-lucide="${stepsList[index]}" class="w-4 h-4"></i>`;
+          }
+          btn.disabled = true;
+        }
+      });
+      lucide.createIcons();
+
+      // Ajustes de visibilidad de botones inferiores
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnReset = document.getElementById('btn-reset');
+
+      if (btnPrev) {
+        if (currentStep === 1) {
+          btnPrev.classList.add('opacity-0', 'pointer-events-none');
+        } else {
+          btnPrev.classList.remove('opacity-0', 'pointer-events-none');
+        }
+      }
+
+      if (currentStep === 3) {
+        actualizarVistasCondicionales();
+      }
+
+      if (currentStep === 6) {
+        if (btnNext) {
+          btnNext.classList.add('hidden');
+          btnNext.classList.remove('flex');
+        }
+        if (btnReset) {
+          btnReset.classList.remove('hidden');
+          btnReset.classList.add('flex');
+        }
+        generarResultadoFinal(); // Renderizar plantillas del Paso 6
+      } else {
+        if (btnNext) {
+          btnNext.classList.remove('hidden');
+          btnNext.classList.add('flex');
+        }
+        if (btnReset) {
+          btnReset.classList.add('hidden');
+          btnReset.classList.remove('flex');
+        }
+      }
+    }
+
+    // === GENERACIÓN DE LA PLANTILLA Y GUÍA MOODLE (Paso 6) ===
+    function generarResultadoFinal() {
+      // 1. Obtener traducciones semánticas de las opciones
+      const tipoEntregaText = {
+        'file': 'un archivo adjunto (documento, presentación, etc.)',
+        'text': 'escribiendo tu respuesta directamente en el cuadro de texto de Moodle',
+        'both': 'un archivo adjunto o escribiendo directamente en la plataforma',
+        'offline': 'una actividad presencial o fuera de la plataforma'
+      }[formData.submissionType];
+
+      const evaluacionText = {
+        'rubric': 'una rúbrica de evaluación que puedes consultar al final de estas instrucciones',
+        'guide': 'una guía de evaluación con criterios específicos',
+        'simple': 'una calificación directa según el cumplimiento del objetivo',
+        'cuestionario_auto': 'el puntaje obtenido en el cuestionario en ponderación de escala 1.0 a 7.0 con nota de aprobación de 4.0'
+      }[formData.gradingMethod];
+
+      const selectedOutcomeObj = (formData.course && formData.learningOutcomeIndex !== '') 
+        ? aprendizajesData[formData.course][formData.learningOutcomeIndex] 
+        : null;
+
+      const currentActivity = instrumentosData[formData.instrumentType][formData.selectedActivityIndex];
+
+      // 2. Renderizar Plantilla de Instrucciones (Columna Izquierda)
+      let templateHTML = `
+        <div class="break-inside-avoid mb-4 border-b pb-2">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Ubicación Académica</p>
+          <p><strong>Asignatura:</strong> ${formData.course || '[Asignatura no seleccionada]'}</p>
+          <p><strong>Aprendizaje Esperado:</strong> ${selectedOutcomeObj ? selectedOutcomeObj.resultado : '[Aprendizaje no seleccionado]'}</p>
+        </div>
+      `;
+
+      if (selectedOutcomeObj && (formData.saberes.conceptual || formData.saberes.procedimental || formData.saberes.actitudinal)) {
+        const selectedComp = competenciasData[formData.course][formData.competenciaIndex || 0];
+        
+        templateHTML += `
+          <div class="break-inside-avoid bg-orange-50/50 p-3 rounded-lg my-2 border border-orange-100">
+            <p class="font-bold text-orange-900 mb-1 text-xs uppercase tracking-wider">Alineación Pedagógica Seleccionada:</p>
+            
+            <div class="text-sm text-slate-700 mb-2 mt-2">
+              <strong class="text-orange-800">Competencia:</strong><br>
+              <span class="text-xs inline-block mt-0.5">${selectedComp.competencia}</span>
+            </div>
+            <div class="text-sm text-slate-700 mb-2">
+              <strong class="text-orange-800">Nivel de Dominio:</strong><br>
+              <span class="text-xs inline-block mt-0.5">${selectedComp.nivel}</span>
+            </div>
+
+            <strong class="text-orange-800 text-sm block mt-2 border-t border-orange-100 pt-2">Saberes a movilizar:</strong>
+            <ul class="list-disc pl-5 text-sm space-y-1 text-slate-700 mt-1">
+              ${formData.saberes.conceptual ? `<li><strong>Conceptuales:</strong> ${selectedOutcomeObj.saberes.conceptuales}</li>` : ''}
+              ${formData.saberes.procedimental ? `<li><strong>Procedimentales:</strong> ${selectedOutcomeObj.saberes.procedimentales}</li>` : ''}
+              ${formData.saberes.actitudinal && selectedOutcomeObj.saberes.actitudinales ? `<li><strong>Actitudinales:</strong> ${selectedOutcomeObj.saberes.actitudinales}</li>` : ''}
+              <li><strong>Nivel Cognitivo (Marzano):</strong> ${formData.bloomLevel}</li>
+            </ul>
+          </div>
+        `;
+      }
+
+      templateHTML += `
+        <div class="break-inside-avoid mb-4 mt-4">
+          <p><strong>Semana en la cual se propone actividad:</strong> ${formData.week || '[Semana no seleccionada]'}</p>
+          <br/>
+          <p><strong>Instrumento de Evaluación Seleccionado:</strong></p>
+          <ul class="list-disc pl-5 space-y-1 text-slate-600">
+            <li><strong>Tipo de Instrumento:</strong> ${formData.instrumentType}</li>
+            <li><strong>Actividad / Tarea:</strong> ${currentActivity ? currentActivity.actividad : '[No elegida]'}</li>
+            <li><strong>Recurso de Moodle sugerido:</strong> ${currentActivity ? currentActivity.recurso : '[No elegido]'}</li>
+          </ul>
+          
+          <p class="mt-3"><strong>Descripción Metodológica de la Actividad:</strong></p>
+          <p class="text-slate-600 italic bg-slate-50 p-3 rounded-lg border-l-4 border-orange-500">
+            ${currentActivity ? currentActivity.descripcion : '[Sin descripción]'}
+          </p>
+        </div>
+      `;
+
+      if (formData.activityDescription) {
+        templateHTML += `
+          <div class="break-inside-avoid mb-4 border-l-4 border-orange-600 bg-slate-50 p-3 rounded-r-lg">
+            <p class="font-semibold text-slate-800 mb-1">Descripción y Detalles de la Actividad (${formData.instrumentType.toUpperCase()}):</p>
+            <p class="whitespace-pre-line text-slate-700 text-sm">${formData.activityDescription}</p>
+          </div>
+        `;
+      }
+
+      // 3. Renderizar dinámicamente según el tipo de instrumento
+      if (formData.instrumentType === 'Tarea') {
+        templateHTML += `
+          <div class="break-inside-avoid mb-4 border-t pt-3">
+            <p class="font-semibold text-slate-800">Formato de Entrega del Estudiante:</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li>Deberás entregar esta tarea mediante <strong>${tipoEntregaText}</strong>.</li>
+              <li>Modalidad: <strong>${formData.isGroup ? 'Trabajo en Equipo (solo un miembro envía la actividad a nombre del grupo).' : 'Trabajo estrictamente Individual.'}</strong></li>
+            </ul>
+          </div>
+        `;
+      } else if (formData.instrumentType === 'Foro') {
+        const foroInfoMap = {
+          'foro_posteo': { act: "Intercambio de trabajos y retroalimentación co-evaluativa", rec: "Foro: posteo y archivos", desc: "Retroalimentación formativa y coevaluación entre participantes." },
+          'foro_disc': { act: "Expresión de conceptualizaciones propias", rec: "Foro: discusión y archivos", desc: "Reflexión y argumentación personal a partir de lecturas y debates." },
+          'foro_colab': { act: "Reconstrucción colaborativa de conceptos", rec: "Foro colaborativo", desc: "Construcción colectiva y enriquecimiento de definiciones conceptuales." },
+          'foro_glosario': { act: "Redacción conceptual en glosario colaborativo", rec: "Glosario colaborativo", desc: "Elaboración cooperativa de definiciones y conceptos." },
+          'foro_wiki': { act: "Desarrollo de reflexión permanente", rec: "Wiki personal", desc: "Construcción de un diario reflexivo sobre el proceso de aprendizaje." }
+        };
+        const info = foroInfoMap[formData.forumFormat] || foroInfoMap['foro_posteo'];
+        templateHTML += `
+          <div class="break-inside-avoid mb-4 border-t pt-3">
+            <p class="font-semibold text-slate-800">Formato del Foro Seleccionado:</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li><strong>Actividad formativa:</strong> ${info.act}</li>
+              <li><strong>Módulo en plataforma:</strong> ${info.rec}</li>
+              <li><strong>Interacción didáctica:</strong> ${info.desc}</li>
+            </ul>
+          </div>
+        `;
+      } else if (formData.instrumentType === 'Cuestionario') {
+        const quizInfoMap = {
+          'quiz_diag': { act: "Cuestionario de diagnóstico", rec: "Cuestionario: respuestas cerradas", desc: "Evaluación diagnóstica objetiva para identificar conocimientos previos." },
+          'quiz_micro': { act: "Micro-evaluación de contenidos", rec: "Cuestionario: preguntas abiertas y cerradas", desc: "Evaluación mixta para verificar comprensión y desarrollo de contenidos." },
+          'quiz_unidad': { act: "Evaluación de Unidad o Aprendizaje Esperado", rec: "Cuestionario: preguntas abiertas y cerradas", desc: "Evaluación mixta para verificar comprensión y desarrollo de contenidos." }
+        };
+        const info = quizInfoMap[formData.quizFormat] || quizInfoMap['quiz_diag'];
+        templateHTML += `
+          <div class="break-inside-avoid mb-4 border-t pt-3">
+            <p class="font-semibold text-slate-800">Formato del Cuestionario Seleccionado:</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li><strong>Modalidad de Evaluación:</strong> ${info.act}</li>
+              <li><strong>Tipo de Cuestionario:</strong> ${info.rec}</li>
+              <li><strong>Enfoque formativo:</strong> ${info.desc}</li>
+            </ul>
+          </div>
+        `;
+      }
+
+      templateHTML += `
+        <div class="break-inside-avoid mb-4">
+          <p class="font-semibold text-slate-800">Criterios de Evaluación:</p>
+          <p class="text-slate-600">Tu desempeño será evaluado utilizando <strong>${evaluacionText}</strong>. Te recomiendo revisarla detalladamente antes de comenzar.</p>
+          ${formData.maxAttempts !== '1' ? `<p class="mt-2 text-orange-700"><em>Tienes ${formData.maxAttempts === 'unlimited' ? 'múltiples' : formData.maxAttempts} intentos permitidos para mejorar tu entrega basándote en la retroalimentación.</em></p>` : ''}
+        </div>
+      `;
+
+      document.getElementById('final-template').innerHTML = templateHTML;
+
+      // 3. Renderizar Guía Técnica de Configuración en Moodle (Columna Derecha)
+      let retroText = [];
+      if (formData.feedbackComments) retroText.push('"Comentarios de retroalimentación"');
+      if (formData.feedbackFiles) retroText.push('"Archivos de retroalimentación"');
+      const txtRetroFinal = retroText.length > 0 ? `Activa: ${retroText.join(' y ')}.` : 'Ninguna activa.';
+
+      let guideHTML = `
+        <div class="space-y-4">
+          
+          <div class="flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-bold shrink-0 text-xs">1</div>
+            <div>
+              <strong class="text-orange-950">Módulo o Recurso de Moodle a Crear:</strong>
+              <p class="text-slate-600 mt-1">
+                Debes añadir una nueva actividad tipo: <strong>${currentActivity ? currentActivity.recurso : '[Elegir actividad]'}</strong>.
+              </p>
+            </div>
+          </div>
+      `;
+
+      if (formData.instrumentType === 'Tarea') {
+        guideHTML += `
+          <div class="flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-bold shrink-0 text-xs">2</div>
+            <div>
+              <strong class="text-orange-950">Tipos de envío / Entrega en Aula Virtual:</strong>
+              <p class="text-slate-600 mt-1">
+                ${formData.submissionType === 'file' ? 'Activa únicamente <strong>"Envíos de archivo"</strong>.' : ''}
+                ${formData.submissionType === 'text' ? 'Activa únicamente <strong>"Texto en línea"</strong>.' : ''}
+                ${formData.submissionType === 'both' ? 'Activa <strong>"Texto en línea"</strong> y <strong>"Envíos de archivo"</strong> simultáneamente.' : ''}
+                ${formData.submissionType === 'offline' ? 'Desactiva todas las casillas. El trabajo se califica de forma externa o presencial.' : ''}
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      guideHTML += `
+          <div class="flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-bold shrink-0 text-xs">3</div>
+            <div>
+              <strong class="text-orange-950">Tipos de retroalimentación:</strong>
+              <p class="text-slate-600 mt-1">${txtRetroFinal}</p>
+            </div>
+          </div>
+
+          <div class="flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-bold shrink-0 text-xs">4</div>
+            <div>
+              <strong class="text-orange-950">Configuración de entrega e intentos:</strong>
+              <p class="text-slate-600 mt-1">
+                Intentos reabiertos: <strong>${formData.maxAttempts === '1' ? 'Nunca' : 'Automática hasta aprobar o Manual'}</strong>. <br/>
+                ${formData.maxAttempts !== '1' ? `Número máximo de intentos configurados: <strong>${formData.maxAttempts === 'unlimited' ? 'Ilimitados' : formData.maxAttempts}</strong>.` : ''}
+              </p>
+            </div>
+          </div>
+      `;
+
+      if (formData.instrumentType === 'Tarea' && formData.isGroup) {
+        guideHTML += `
+          <div class="flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-bold shrink-0 text-xs">5</div>
+            <div>
+              <strong class="text-orange-950">Configuración de entrega por grupo:</strong>
+              <p class="text-slate-600 mt-1">Entrega por grupos: <strong>Sí</strong>. Recuerda crear las agrupaciones o agrupamientos correspondientes dentro del curso de Moodle.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      const numCalif = (formData.instrumentType === 'Tarea' && formData.isGroup) ? '6' : '5';
+      guideHTML += `
+          <div class="flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-bold shrink-0 text-xs">${numCalif}</div>
+            <div>
+              <strong class="text-orange-950">Calificación y Criterios:</strong>
+              <p class="text-slate-600 mt-1">
+                Método de calificación seleccionado: 
+                <strong>
+                  ${formData.gradingMethod === 'rubric' ? 'Rúbrica' : ''}
+                  ${formData.gradingMethod === 'guide' ? 'Guía de evaluación' : ''}
+                  ${formData.gradingMethod === 'simple' ? 'Calificación simple directa' : ''}
+                  ${formData.gradingMethod === 'cuestionario_auto' ? 'Calificación Automática (Escala 1.0 a 7.0, Aprobación 4.0)' : ''}
+                </strong>.
+                ${(formData.gradingMethod === 'rubric' || formData.gradingMethod === 'guide') ? '<em>(Se abrirá la ventana para diseñar la pauta de desempeño tras guardar los cambios de la actividad).</em>' : ''}
+              </p>
+            </div>
+          </div>
+
+        </div>
+      `;
+
+      document.getElementById('moodle-tech-guide').innerHTML = guideHTML;
+
+      // Inyectar datos en el encabezado exclusivo de PDF
+      document.getElementById('pdf-designer-name').textContent = formData.name || '-';
+      document.getElementById('pdf-course-name').textContent = formData.course || '-';
+      document.getElementById('pdf-week-num').textContent = formData.week || '-';
+      document.getElementById('pdf-learning-outcome').textContent = selectedOutcomeObj ? selectedOutcomeObj.resultado : '-';
+    }
+
+    // === EXPORTACIÓN DE PDF MEDIANTE HTML2PDF ===
+    function handleDownloadPdf() {
+      const btn = document.getElementById('btn-download-pdf');
+      if (!btn) return;
+      const textSpan = btn.querySelector('span');
+      
+      btn.disabled = true;
+      if (textSpan) textSpan.textContent = 'Generando...';
+      
+      const pdfHeader = document.getElementById('pdf-header');
+      const pdfContent = document.getElementById('pdf-content');
+      
+      // Mostrar el encabezado de metadatos exclusivo del PDF
+      if (pdfHeader) pdfHeader.style.display = 'block';
+      if (pdfContent) pdfContent.classList.add('pdf-export-mode');
+
+      const opt = {
+        margin:       [0.5, 0.5, 0.5, 0.5],
+        filename:     `${formData.course ? formData.course.replace(/\s+/g, '_') : 'Diseno_Tarea_Moodle'}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' },
+        pagebreak:    { mode: ['css', 'legacy'] }
+      };
+      
+      html2pdf().set(opt).from(pdfContent).save().then(() => {
+        if (pdfHeader) pdfHeader.style.display = 'none';
+        if (pdfContent) pdfContent.classList.remove('pdf-export-mode');
+        btn.disabled = false;
+        if (textSpan) textSpan.textContent = 'Descargar PDF';
+      }).catch(err => {
+        console.error('Error al generar PDF: ', err);
+        if (pdfHeader) pdfHeader.style.display = 'none';
+        if (pdfContent) pdfContent.classList.remove('pdf-export-mode');
+        btn.disabled = false;
+        if (textSpan) textSpan.textContent = 'Descargar PDF';
+      });
+    }
+  </script>
+</body>
+</html>
